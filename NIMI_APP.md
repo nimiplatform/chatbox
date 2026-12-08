@@ -1,0 +1,5 @@
+# Chatbox
+
+Use Chatbox to write and revisit text conversations with a model provided by Nimi. Open the app from Nimi Home or its authorized Web address, connect to your Runtime, and choose a text model under Model settings. Start a new chat and send a message. Web conversations and saved drafts stay in this browser, under the verified Nimi account and site address. Signing out closes the workspace. Sign back into the same account to reopen its history. For a previous workspace, open Data & Backup and choose a Chatbox backup file you own to import. Desktop development history stays in its original profile.
+
+Model calls use the route selected in Nimi. Text you submit is shared with the selected model service. To use a paid Chatbox AI plan for text, configure an OpenAI-compatible connection in Nimi Home with `https://ai.chatboxai.app/v1` and your own Chatbox License Key, then select that connection and an eligible model here. Chatbox bills your account for this traffic. File or knowledge-base analysis, voice, tools and drawing currently require standalone Chatbox. Your existing standalone account, subscription and conversations remain there.

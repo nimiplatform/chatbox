@@ -1,0 +1,128 @@
+schema_version: 2
+app_id: io.github.nimiplatform.chatbox
+public_slug: chatbox
+profile: standalone
+manifest_role: submitted-input
+carriers:
+  - managed-web
+  - web
+surface_tone: auto
+locales:
+  en:
+    display_name: Chatbox
+    summary: Write and revisit text conversations in Chatbox. Choose a local or cloud model in Nimi, then continue the discussion from your chat history.
+  zh:
+    display_name: Chatbox
+    summary: 在 Chatbox 发起和重读文本对话，通过 Nimi 选择本机或云端模型，再从历史记录中接着聊。
+app_access:
+  - runtime.consume
+ai_slots:
+  - slot_id: main
+    capability_contract: text.generate
+    label: Chat Model
+    required: true
+storage_policy:
+  kind: nimi-mediated-default
+build:
+  build_command: pnpm run build:nimi
+  output_dir: dist/renderer
+desktop:
+  window:
+    title_bar_style: native
+metadata:
+  icon: assets/nimi-storefront/icon.png
+  storefront:
+    schema_version: 2
+    default_locale: en
+    primary_genre: productivity
+    secondary_genres: []
+    tag_ids:
+      - chat
+    brand:
+      accent_color: "#287A73"
+      surface_tone: dark
+    locales:
+      en:
+        tagline: Turn a note into a conversation
+        highlights:
+          - id: conversation
+            title: Keep the thread
+            description: Ask a question, follow up, and reopen the same conversation from the sidebar.
+            showcase_id: conversation
+          - id: model
+            title: Choose how to run your chat
+            description: Apply a text model in Nimi and keep its configuration for your next session.
+            showcase_id: model
+      zh:
+        tagline: 从一条笔记开始对话
+        highlights:
+          - id: conversation
+            title: 接着上次的话题聊
+            description: 提问、追问，或从侧栏打开已有对话，查看之前收到的回答。
+            showcase_id: conversation
+          - id: model
+            title: 为对话选择模型
+            description: 在模型设置里应用 Nimi 文本模型，重开对话仍可使用同一配置。
+            showcase_id: model
+    media:
+      capsule_wide:
+        default: assets/nimi-storefront/capsule.webp
+        alt:
+          en: Chatbox with two colorful speech bubbles on a dark teal background.
+          zh: 深青色背景上的 Chatbox 与两枚彩色对话气泡。
+      hero_banner:
+        default: assets/nimi-storefront/hero.webp
+        alt:
+          en: Chatbox app icon between warm orange and mint speech bubbles.
+          zh: 暖橙和薄荷绿色对话气泡之间的 Chatbox 图标。
+        focal_point:
+          x: 0.76
+          y: 0.5
+      showcase:
+        - id: conversation
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: true
+          title:
+            en: A note becomes a checklist
+            zh: 把笔记整理成清单
+          caption:
+            en: Chatbox turns two deadlines into a checklist and keeps the conversation in history.
+            zh: Chatbox 将笔记中的两个截止日期整理成清单，并把对话保存在历史中。
+          default: assets/nimi-storefront/conversation.webp
+          alt:
+            en: Chatbox desktop showing the original note, the two-item answer and the conversation sidebar.
+            zh: Chatbox 桌面界面显示原笔记、两条待办和侧栏历史记录。
+        - id: model
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: false
+          title:
+            en: Select the text model
+            zh: 选择文本模型
+          caption:
+            en: The original conversation stays open while the model configuration shows the selected local model.
+            zh: 在当前对话内打开配置，查看已选文本模型。
+          default: assets/nimi-storefront/model.webp
+          alt:
+            en: Open model settings show the selected local text model over the Chatbox conversation.
+            zh: 打开的模型设置显示对话使用的本机文本模型。
+        - id: web-conversation
+          kind: poster
+          target_carrier: hosted-web
+          is_fictional_sample: true
+          title:
+            en: Keep a reading group on schedule
+            zh: 把读书会安排成清单
+          caption:
+            en: In the browser, Chatbox turns a Wednesday reservation and a Friday email into a checklist using the connected Nimi Runtime.
+            zh: 在浏览器中，Chatbox 通过已连接的 Nimi Runtime，把周三订阅览室、周五发书单整理成待办。
+          default: assets/nimi-storefront/web-conversation.webp
+          alt:
+            en: The Chatbox Web conversation shows the original request and a generated checklist with two tasks.
+            zh: Chatbox Web 原对话中显示用户输入和模型回答的两项待办。
+local_development:
+  electron:
+    renderer_origin: http://127.0.0.1:1473
+  web:
+    command: pnpm run dev:nimi-web

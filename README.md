@@ -257,11 +257,13 @@ Help make Chatbox accessible to more people by contributing translations:
 
 ## Development
 
+This checkout is based on `chatboxai/chatbox` at `44cf903`. The desktop dependency lock uses the SDK, Kit, App Tools, Vercel AI adapter and Windows native archives from `../../../nimi/.nimi/local/pc-wave-tarballs/`. Use `pnpm dev` for the supervised Chatbox text experience, `pnpm exec nimi-app dev --platform web` for local Web development, and `pnpm start` for the independent Electron client. The managed builds share the original Chatbox renderer and its browser-backed chat and draft stores. Web storage keeps the original schemas under a namespace derived from the verified Nimi account and Realm environment. The product modules start only after verification. Older unassigned browser databases stay untouched. Import a user-selected Chatbox backup through Data & Backup to bring history into a verified workspace. The desktop shell supplies the Kit bridge and the browser uses its registered Runtime connection. Credentials for cloud services belong in Nimi Home.
+
 ### Prerequisites
 
 Before you begin, ensure you have the following installed:
 
-- **Node.js** (v20.x – v22.x) - [Download here](https://nodejs.org/)
+- **Node.js** (v24.22.3 through v24.x) - [Download here](https://nodejs.org/)
 - **pnpm** (v10.x or later) - Install via `corepack enable && corepack prepare pnpm@latest --activate`
 - **Git** - [Download here](https://git-scm.com/)
 

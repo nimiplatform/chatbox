@@ -3,7 +3,7 @@
   "productName": "xyz.chatboxapp.ce",
   "version": "0.0.1",
   "engines": {
-    "node": ">=22.13.0 <23.0.0",
+    "node": ">=24.22.3 <25.0.0",
     "pnpm": ">=10.17.0"
   },
   "private": true,
@@ -24,7 +24,7 @@
     "electron:publish-linux": "pnpm run build && electron-builder build --publish always --linux",
     "electron:publish-win": "pnpm run build && electron-builder build --publish always --win",
     "rebuild": "electron-rebuild --parallel --types prod,dev,optional --module-dir release/app",
-    "dev": "pnpm start",
+    "dev": "nimi-app dev --shell electron",
     "dev:local": "cross-env USE_LOCAL_API=true pnpm start",
     "dev:web": "cross-env DEV_WEB_ONLY=true CHATBOX_BUILD_PLATFORM=web pnpm start",
     "dev:web:standalone": "vite --config vite.config.web.ts",
@@ -62,9 +62,17 @@
     "prepare": "node -e \"try { require('husky') } catch(e) { process.exit(0) }\" && husky || true",
     "check:error-i18n-keys": "node script/sync-error-i18n-keys.mjs --check",
     "sync:error-i18n-keys": "node script/sync-error-i18n-keys.mjs",
-    "translate": "pnpm run sync:error-i18n-keys && i18next && node script/translate.mjs",
+    "translate": "pnpm run sync:error-i18n-keys && pnpm --package=node@22.22.0 --package=i18next-parser@9.3.0 --allow-build=node dlx i18next && node script/translate.mjs",
     "storybook": "cross-env NODE_OPTIONS=\"--require=./.storybook/ignore-root-env.cjs\" storybook dev -p 6006",
-    "build-storybook": "cross-env NODE_OPTIONS=\"--require=./.storybook/ignore-root-env.cjs\" storybook build"
+    "build-storybook": "cross-env NODE_OPTIONS=\"--require=./.storybook/ignore-root-env.cjs\" storybook build",
+    "dev:nimi-web": "vite --mode nimi-web",
+    "build:nimi": "vite build --mode nimi-desktop",
+    "test:nimi": "vitest run src/shared/nimi/model.test.ts src/renderer/nimi",
+    "dev:shell": "nimi-app dev",
+    "dev:renderer": "vite --host 127.0.0.1 --port 1473 --strictPort",
+    "sync": "nimi-app sync",
+    "pack": "nimi-app pack",
+    "build:web:release": "vite build --mode web-release"
   },
   "repository": {
     "type": "git",
@@ -76,7 +84,6 @@
     "email": "tohuangbin@gmail.com"
   },
   "devDependencies": {
-    "@cfworker/json-schema": "4.1.1",
     "@ai-sdk/amazon-bedrock": "5.0.76",
     "@ai-sdk/anthropic": "4.0.49",
     "@ai-sdk/azure": "4.0.63",
@@ -90,6 +97,7 @@
     "@ai-sdk/perplexity": "4.0.39",
     "@ai-sdk/provider": "4.0.10",
     "@ai-sdk/provider-utils": "5.0.36",
+    "@anthropic-ai/sandbox-runtime": "^0.0.54",
     "@babel/core": "^7.28.0",
     "@babel/plugin-transform-class-static-block": "^7.27.1",
     "@babel/preset-env": "^7.28.0",
@@ -111,6 +119,7 @@
     "@capacitor/share": "^7.0.0",
     "@capacitor/splash-screen": "^7.0.0",
     "@capacitor/toast": "^7.0.0",
+    "@cfworker/json-schema": "4.1.1",
     "@chatbox/core": "workspace:*",
     "@chatbox/i18n": "workspace:*",
     "@chatbox/react": "workspace:*",
@@ -139,6 +148,8 @@
     "@modelcontextprotocol/client": "2.0.0",
     "@mui/icons-material": "^5.11.11",
     "@mui/material": "^5.11.11",
+    "@nimiplatform/app-tools": "^0.16.0-rc.37",
+    "@nimiplatform/nimi-coding": "0.7.1",
     "@openrouter/ai-sdk-provider": "3.0.0",
     "@opentelemetry/api": "1.9.0",
     "@pmmmwh/react-refresh-webpack-plugin": "^0.5.10",
@@ -152,6 +163,7 @@
     "@storybook/react-vite": "^10.2.15",
     "@svgr/webpack": "^8.0.1",
     "@tabler/icons-react": "^3.31.0",
+    "@tailwindcss/cli": "4.3.5",
     "@tanstack/react-query": "^5.74.4",
     "@tanstack/react-router": "^1.114.23",
     "@tanstack/router-devtools": "^1.114.23",
@@ -235,7 +247,6 @@
     "html-webpack-plugin": "^5.5.1",
     "husky": "^9.0.11",
     "i18next": "^22.4.13",
-    "i18next-parser": "^9.3.0",
     "identity-obj-proxy": "^3.0.0",
     "immer": "^10.1.1",
     "javascript-obfuscator": "^4.0.2",
@@ -301,6 +312,7 @@
     "tailwind-scrollbar": "^3.1.0",
     "tailwindcss": "^3.4.0",
     "tailwindcss-animate": "^1.0.7",
+    "tailwindcss-v4": "npm:tailwindcss@4.3.5",
     "terser-webpack-plugin": "^5.3.9",
     "ts-loader": "^9.4.3",
     "ts-node": "^10.9.1",
@@ -310,7 +322,7 @@
     "unist-util-visit": "^5.0.0",
     "url-loader": "^4.1.1",
     "vaul": "^1.1.2",
-    "vite": "^7.3.6",
+    "vite": "^7.3.8",
     "vite-plugin-babel": "^1.3.2",
     "vite-plugin-svgr": "^4.5.0",
     "vite-tsconfig-paths": "^5.1.4",
@@ -323,8 +335,7 @@
     "webpack-merge": "^5.9.0",
     "webpack-obfuscator": "^3.5.1",
     "zod": "^4.0.17",
-    "zustand": "^5.0.6",
-    "@anthropic-ai/sandbox-runtime": "^0.0.54"
+    "zustand": "^5.0.6"
   },
   "dependencies": {
     "@libsql/client": "^0.15.6",
@@ -333,6 +344,9 @@
     "@mastra/rag": "^1.0.8",
     "@modelcontextprotocol/sdk": "^1.15.1",
     "@mozilla/readability": "^0.5.0",
+    "@nimiplatform/app-shell": "^0.24.0-rc.32",
+    "@nimiplatform/sdk": "^0.24.0-rc.20",
+    "@nimiplatform/sdk-adapter-vercel-ai": "^0.8.0-rc.9",
     "@sentry/node": "^9.28.1",
     "auto-launch": "^5.0.6",
     "chardet": "^2.1.0",
@@ -371,5 +385,5 @@
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": "biome format --write --no-errors-on-unmatched"
   },
-  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319"
+  "packageManager": "pnpm@10.34.7"
 }

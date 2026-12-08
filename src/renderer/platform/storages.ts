@@ -1,4 +1,4 @@
-import { storageName } from '@shared/nimi/workspace-storage'
+import { isNimiStorageMode, storageName } from '@shared/nimi/workspace-storage'
 import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite'
 import localforage from 'localforage'
 import { v4 as uuidv4 } from 'uuid'
@@ -718,7 +718,14 @@ export class MobileSQLiteStorage implements Storage {
 }
 
 export class IndexedDBStorage implements Storage {
-  private store = localforage.createInstance({ name: storageName('chatboxstore') })
+  private store: LocalForage | null = null
+
+  private getStore(): LocalForage {
+    if (!this.store) {
+      this.store = localforage.createInstance({ name: storageName('chatboxstore') })
+    }
+    return this.store
+  }
 
   public getStorageType(): string {
     return 'INDEXEDDB'
@@ -728,13 +735,13 @@ export class IndexedDBStorage implements Storage {
     // 为什么序列化成 JSON？
     // 因为 IndexedDB 作为底层驱动时，可以直接存储对象，但是如果对象中包含函数或引用，将会直接报错
     try {
-      await this.store.setItem(key, serializeStoreValue(this.getStorageType(), key, value))
+      await this.getStore().setItem(key, serializeStoreValue(this.getStorageType(), key, value))
     } catch (error) {
       throw new Error(`Failed to store value for key "${key}": ${(error as Error).message}`)
     }
   }
   public async getStoreValue(key: string) {
-    const json = await this.store.getItem<string>(key)
+    const json = await this.getStore().getItem<string>(key)
     if (!json) return null
     try {
       return JSON.parse(json)
@@ -744,11 +751,11 @@ export class IndexedDBStorage implements Storage {
     }
   }
   public async delStoreValue(key: string) {
-    return await this.store.removeItem(key)
+    return await this.getStore().removeItem(key)
   }
   public async getAllStoreValues(): Promise<{ [key: string]: any }> {
     const ret: { [key: string]: any } = {}
-    await this.store.iterate((json, key) => {
+    await this.getStore().iterate((json, key) => {
       if (typeof json === 'string') {
         try {
           ret[key] = JSON.parse(json)
@@ -763,7 +770,7 @@ export class IndexedDBStorage implements Storage {
     return ret
   }
   public async getAllStoreKeys(): Promise<string[]> {
-    return this.store.keys()
+    return this.getStore().keys()
   }
   public async setAllStoreValues(data: { [key: string]: any }): Promise<void> {
     for (const [key, value] of Object.entries(data)) {
@@ -773,6 +780,9 @@ export class IndexedDBStorage implements Storage {
 }
 
 export function getOldVersionStorages(): Storage[] {
+  if (isNimiStorageMode()) {
+    return []
+  }
   if (platform.type === 'desktop') {
     return [new DesktopFileStorage()]
   } else if (platform.type === 'mobile') {

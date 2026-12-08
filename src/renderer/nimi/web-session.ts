@@ -1,108 +1,115 @@
-import type { NimiAppSessionSnapshot, NimiShellBootstrap } from '@nimiplatform/app-shell'
+import type { NimiAppScope, NimiAppSessionSnapshot } from '@nimiplatform/app-shell'
 import {
-  accountNamespace,
-  enterWorkspace,
-  requireVerifiedWorkspace,
-  requiresVerifiedWorkspace,
-  retireWorkspace,
-  storageName,
+  clearActiveNimiScope,
+  enterNimiWorkspace,
+  requireNimiStorage,
+  retireNimiWorkspace,
 } from '@shared/nimi/workspace-storage'
-import localforage from 'localforage'
-
-let configuredLocalForageName: string | null = null
-
-function defaultConfigureLocalForage(name: string): boolean {
-  if (configuredLocalForageName === name) return true
-  if (localforage.config({ name }) !== true) return false
-  configuredLocalForageName = name
-  return true
-}
 
 export interface ChatboxWorkspaceGuardOptions {
-  readonly requiresVerification?: boolean
-  readonly realmEnvironmentId?: string
   readonly reloadDocument?: () => void
-  readonly configureLocalForage?: (name: string) => boolean
 }
 
 export interface ChatboxWorkspaceGuard {
-  sync(snapshot: NimiAppSessionSnapshot): Promise<boolean>
+  sync(snapshot: NimiAppSessionSnapshot, scope?: NimiAppScope | null): Promise<boolean>
   handleRevoked(): void
   isReady(): boolean
 }
 
-export function isHostedWebBootstrap(bootstrap?: NimiShellBootstrap | null): boolean {
-  return requiresVerifiedWorkspace || bootstrap?.carrier === 'hosted-web'
+function resolveSnapshotScope(
+  snapshot: NimiAppSessionSnapshot,
+  explicitScope?: NimiAppScope | null
+): NimiAppScope | null {
+  if (explicitScope !== undefined) {
+    return explicitScope
+  }
+  if (snapshot.runtime.status === 'connected') {
+    return snapshot.runtime.scope
+  }
+  return snapshot.webView?.scope ?? null
 }
 
 export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOptions = {}): ChatboxWorkspaceGuard {
-  const needsVerification = options.requiresVerification ?? requiresVerifiedWorkspace
-  if (needsVerification) requireVerifiedWorkspace(true)
-  const realmEnvironmentId = options.realmEnvironmentId || 'production'
+  // Both Desktop (`managed-web`) and Hosted Web (`web`) carriers store all
+  // canonical Chatbox data through Runtime-mediated `scope.client.storage`.
+  requireNimiStorage(true)
   const reloadDocument = options.reloadDocument ?? (() => location.replace(`${location.origin}/`))
-  const configureLocalForage = options.configureLocalForage ?? defaultConfigureLocalForage
 
-  let configured = false
   let signedIn = false
+  let workspaceEntered = false
+  let activeIdentityViewKey: string | null = null
+  let activeIdentitySignal: AbortSignal | null = null
   let ready = false
-  let generation = 0
 
   return {
     isReady() {
       return ready
     },
     handleRevoked() {
-      generation += 1
       ready = false
-      if (signedIn) {
+      if (signedIn || workspaceEntered) {
         signedIn = false
-        if (needsVerification) retireWorkspace()
+        retireNimiWorkspace()
+      } else {
+        clearActiveNimiScope()
       }
     },
-    async sync(snapshot: NimiAppSessionSnapshot): Promise<boolean> {
-      const current = ++generation
+    async sync(snapshot: NimiAppSessionSnapshot, explicitScope?: NimiAppScope | null): Promise<boolean> {
       const status = snapshot.identity.status
 
-      if (!needsVerification) {
-        signedIn = status === 'signed-in'
-        ready = status === 'signed-in' || snapshot.runtime.status === 'connected'
-        return ready
-      }
-
       if (status !== 'signed-in') {
-        if (signedIn && status === 'signed-out') {
+        if (signedIn && (status === 'signed-out' || status === 'unavailable')) {
           signedIn = false
-          retireWorkspace()
+          retireNimiWorkspace()
+        } else {
+          clearActiveNimiScope()
         }
         ready = false
         return false
       }
 
-      const accountId = snapshot.identity.user?.accountId
-      if (!accountId) {
+      if (snapshot.identity.signal.aborted) {
+        clearActiveNimiScope()
         ready = false
         return false
       }
 
-      const owner = await accountNamespace(realmEnvironmentId, accountId)
-      if (current !== generation) return ready
+      const identityViewKey = snapshot.identity.viewKey
+      const identitySignal = snapshot.identity.signal
+      if (
+        activeIdentityViewKey !== null &&
+        (activeIdentityViewKey !== identityViewKey || activeIdentitySignal !== identitySignal)
+      ) {
+        signedIn = false
+        ready = false
+        retireNimiWorkspace()
+        reloadDocument()
+        return false
+      }
 
-      if (!enterWorkspace(owner)) {
-        // Module-level repositories from a previous owner must never be reused.
+      const scope = resolveSnapshotScope(snapshot, explicitScope)
+      if (!scope || scope.signal.aborted) {
+        clearActiveNimiScope()
+        if (!workspaceEntered) {
+          ready = false
+          return false
+        }
+        // Keep the current signed-in view mounted across a transient runtime
+        // disconnect while storage remains closed (zero IndexedDB fallback).
+        return ready
+      }
+
+      if (!enterNimiWorkspace(scope, { viewKey: identityViewKey, signal: identitySignal })) {
+        // Module-level repositories from a retired or different owner must never be reused.
         ready = false
         reloadDocument()
         return false
       }
 
-      if (!configured) {
-        if (!configureLocalForage(storageName('localforage'))) {
-          ready = false
-          throw new Error('Chatbox browser storage was already opened before account verification.')
-        }
-        configured = true
-      }
-
       signedIn = true
+      workspaceEntered = true
+      activeIdentityViewKey = identityViewKey
+      activeIdentitySignal = identitySignal
       ready = true
       return true
     },

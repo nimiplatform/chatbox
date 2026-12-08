@@ -33,7 +33,13 @@ import { parseTextFileLocally } from './web_platform_utils'
 
 const log = getLogger('desktop-platform')
 
-const store = localforage.createInstance({ name: storageName('chatboxstore') })
+let store: LocalForage | null = null
+function getDesktopLocalForageStore(): LocalForage {
+  if (!store) {
+    store = localforage.createInstance({ name: storageName('chatboxstore') })
+  }
+  return store
+}
 
 export default class DesktopPlatform implements Platform {
   public type: PlatformType = 'desktop'
@@ -165,14 +171,14 @@ export default class DesktopPlatform implements Platform {
     if (this.needStoreInFile(key)) {
       return this.ipc.invoke('setStoreValue', key, valueJson)
     } else {
-      await store.setItem(key, valueJson)
+      await getDesktopLocalForageStore().setItem(key, valueJson)
     }
   }
   public async getStoreValue(key: string) {
     if (this.needStoreInFile(key)) {
       return this.ipc.invoke('getStoreValue', key)
     } else {
-      const json = await store.getItem<string>(key)
+      const json = await getDesktopLocalForageStore().getItem<string>(key)
       if (!json) return null
       try {
         return JSON.parse(json)
@@ -186,12 +192,12 @@ export default class DesktopPlatform implements Platform {
     if (this.needStoreInFile(key)) {
       return this.ipc.invoke('delStoreValue', key)
     } else {
-      return await store.removeItem(key)
+      return await getDesktopLocalForageStore().removeItem(key)
     }
   }
   public async getAllStoreValues(): Promise<{ [key: string]: any }> {
     const ret: { [key: string]: any } = {}
-    await store.iterate((json, key) => {
+    await getDesktopLocalForageStore().iterate((json, key) => {
       const value = typeof json === 'string' ? JSON.parse(json) : null
       ret[key] = value
     })
@@ -204,7 +210,7 @@ export default class DesktopPlatform implements Platform {
     return ret
   }
   public async getAllStoreKeys(): Promise<string[]> {
-    const keys = await store.keys()
+    const keys = await getDesktopLocalForageStore().keys()
     const ipcKeys: string[] = await this.ipc.invoke('getAllStoreKeys')
     return [...keys, ...ipcKeys]
   }

@@ -12,6 +12,7 @@ import {
   type BackupProgress,
   type BackupResult,
   type BackupSelection,
+  type BackupWorkspace,
   getBackupImportPartialResult,
 } from '@chatbox/core/backup-v3'
 import {
@@ -25,6 +26,8 @@ import { v4 as uuid } from 'uuid'
 import { createRendererBackupResources } from '@/adapters/backup-resources'
 import { CurrentSessionRecordStore } from '@/adapters/CurrentSessionRecordStore'
 import { type ArchiveSource, type DownloadProgress, downloadDeepSeekArchive } from '@/adapters/deepseek-download'
+import { isNimiStorageMode } from '@shared/nimi/workspace-storage'
+import { NimiMemoryBackupWorkspace } from '@/nimi/nimi-storage'
 import platform from '@/platform'
 import { IndexedDBBackupWorkspace } from '@/storage/BackupWorkspace'
 import { reloadCopilotDefinitions, rendererMemoryService } from '@/stores/memoryRuntime'
@@ -44,7 +47,7 @@ const rawKV: KeyValueStoragePort = {
   remove: (key) => platform.delStoreValue(key),
   keys: () => platform.getAllStoreKeys(),
 }
-function host(jobId: string, workspace: IndexedDBBackupWorkspace): BackupHostOptions {
+function host(jobId: string, workspace: BackupWorkspace): BackupHostOptions {
   const rows = platform.getSessionRowStore(),
     metadata = platform.getSessionMetaStorage()
   const records = new CurrentSessionRecordStore({
@@ -159,6 +162,9 @@ class RendererBackupService {
     return Promise.all(ids.map(async (id) => (await meta.getById(id))?.name || id))
   }
   async cleanupBeforeBootstrap(): Promise<void> {
+    if (isNimiStorageMode()) {
+      return
+    }
     const probe = new IndexedDBBackupWorkspace('startup')
     try {
       for (const jobId of await probe.listJobIds()) {
@@ -301,7 +307,9 @@ class RendererBackupService {
       progress: { phase: 'preparing', records: 0, messages: 0, resources: 0, bytes: 0 },
     })
     const jobId = uuid(),
-      workspace = new IndexedDBBackupWorkspace(jobId)
+      workspace: BackupWorkspace = isNimiStorageMode()
+        ? new NimiMemoryBackupWorkspace(jobId)
+        : new IndexedDBBackupWorkspace(jobId)
     let result: T | undefined
     let partial: BackupResult | undefined
     let failure: unknown

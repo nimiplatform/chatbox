@@ -1,3 +1,4 @@
+import { isNimiStorageMode } from '@shared/nimi/workspace-storage'
 import dayjs from 'dayjs'
 import localforage from 'localforage'
 
@@ -18,6 +19,7 @@ interface LogEntry {
 export class WebLogger {
   private static instance: WebLogger
   private logBuffer: LogEntry[] = []
+  private memoryLogs: LogEntry[] = []
   private flushTimer: NodeJS.Timeout | null = null
   private isInitialized = false
 
@@ -63,7 +65,11 @@ export class WebLogger {
       const trimmedLogs = filteredLogs.slice(-MAX_LOG_ENTRIES)
 
       if (trimmedLogs.length !== logs.length) {
-        await localforage.setItem(LOG_STORAGE_KEY, trimmedLogs)
+        if (isNimiStorageMode()) {
+          this.memoryLogs = trimmedLogs
+        } else {
+          await localforage.setItem(LOG_STORAGE_KEY, trimmedLogs)
+        }
       }
     } catch (error) {
       console.error('Failed to cleanup old logs:', error)
@@ -74,6 +80,9 @@ export class WebLogger {
    * 获取存储的日志
    */
   private async getStoredLogs(): Promise<LogEntry[]> {
+    if (isNimiStorageMode()) {
+      return [...this.memoryLogs]
+    }
     try {
       const logs = await localforage.getItem<LogEntry[]>(LOG_STORAGE_KEY)
       return logs || []
@@ -128,7 +137,11 @@ export class WebLogger {
       // 限制日志数量
       const trimmedLogs = allLogs.slice(-MAX_LOG_ENTRIES)
 
-      await localforage.setItem(LOG_STORAGE_KEY, trimmedLogs)
+      if (isNimiStorageMode()) {
+        this.memoryLogs = trimmedLogs
+      } else {
+        await localforage.setItem(LOG_STORAGE_KEY, trimmedLogs)
+      }
     } catch (error) {
       console.error('Failed to save logs:', error)
     }
@@ -172,6 +185,10 @@ export class WebLogger {
       this.flushTimer = null
     }
 
+    this.memoryLogs = []
+    if (isNimiStorageMode()) {
+      return
+    }
     try {
       await localforage.removeItem(LOG_STORAGE_KEY)
     } catch (error) {

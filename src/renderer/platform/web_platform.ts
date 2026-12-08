@@ -1,10 +1,18 @@
 import type { SessionRowStorePort } from '@chatbox/core/ports'
 import { type AnalyticsEventParams, GOOGLE_ANALYTICS_MEASUREMENT_ID } from '@shared/analytics'
 import * as defaults from '@shared/defaults'
+import { isNimiStorageMode } from '@shared/nimi/workspace-storage'
 import type { Config, Settings, ShortcutSetting } from '@shared/types'
 import localforage from 'localforage'
 import { v4 as uuidv4 } from 'uuid'
 import { parseLocale } from '@/i18n/parser'
+import {
+  NimiImageGenerationStorage,
+  NimiRuntimeBlobStorage,
+  NimiRuntimeKVStorage,
+  NimiSessionMetaStorage,
+  NimiSessionRowStore,
+} from '@/nimi/nimi-storage'
 import { type ImageGenerationStorage, IndexedDBImageGenerationStorage } from '@/storage/ImageGenerationStorage'
 import { IndexedDBSessionMetaStorage, type SessionMetaStorage } from '@/storage/SessionMetaStorage'
 import { IndexedDBSessionRowStore } from '@/storage/SessionRowStorage'
@@ -26,10 +34,95 @@ export default class WebPlatform extends IndexedDBStorage implements Platform {
   private imageGenerationStorage: ImageGenerationStorage | null = null
   private sessionMetaStorage: SessionMetaStorage | null = null
   private sessionRowStore: SessionRowStorePort | null = null
+  private nimiKVStorage: NimiRuntimeKVStorage | null = null
+  private nimiBlobStorage: NimiRuntimeBlobStorage | null = null
 
   constructor() {
     super()
-    webLogger.init().catch((e) => console.error('Failed to init web logger:', e))
+    if (!isNimiStorageMode()) {
+      webLogger.init().catch((e) => console.error('Failed to init web logger:', e))
+    }
+  }
+
+  private getNimiKVStorage(): NimiRuntimeKVStorage {
+    if (!this.nimiKVStorage) {
+      this.nimiKVStorage = new NimiRuntimeKVStorage()
+    }
+    return this.nimiKVStorage
+  }
+
+  private getNimiBlobStorage(): NimiRuntimeBlobStorage {
+    if (!this.nimiBlobStorage) {
+      this.nimiBlobStorage = new NimiRuntimeBlobStorage()
+    }
+    return this.nimiBlobStorage
+  }
+
+  public override getStorageType(): string {
+    return isNimiStorageMode() ? this.getNimiKVStorage().getStorageType() : super.getStorageType()
+  }
+
+  public override async setStoreValue(key: string, value: unknown): Promise<void> {
+    if (isNimiStorageMode()) {
+      return this.getNimiKVStorage().setStoreValue(key, value)
+    }
+    return super.setStoreValue(key, value)
+  }
+
+  public override async getStoreValue(key: string): Promise<any> {
+    if (isNimiStorageMode()) {
+      return this.getNimiKVStorage().getStoreValue(key)
+    }
+    return super.getStoreValue(key)
+  }
+
+  public override async delStoreValue(key: string): Promise<void> {
+    if (isNimiStorageMode()) {
+      return this.getNimiKVStorage().delStoreValue(key)
+    }
+    return super.delStoreValue(key)
+  }
+
+  public async delStoreValues(keys: string[]): Promise<void> {
+    if (isNimiStorageMode()) {
+      return this.getNimiKVStorage().delStoreValues(keys)
+    }
+    for (const key of keys) {
+      await super.delStoreValue(key)
+    }
+  }
+
+  public async copyStoreValue(source: string, destination: string): Promise<boolean> {
+    if (isNimiStorageMode()) {
+      return this.getNimiKVStorage().copyStoreValue(source, destination)
+    }
+    const existing = await super.getStoreValue(source)
+    if (existing === null || existing === undefined) return false
+    if (source !== destination) {
+      await super.setStoreValue(destination, existing)
+    }
+    return true
+  }
+
+  public override async getAllStoreValues(): Promise<{ [key: string]: any }> {
+    if (isNimiStorageMode()) {
+      return this.getNimiKVStorage().getAllStoreValues()
+    }
+    return super.getAllStoreValues()
+  }
+
+  public override async getAllStoreKeys(): Promise<string[]> {
+    if (isNimiStorageMode()) {
+      return this.getNimiKVStorage().getAllStoreKeys()
+    }
+    return super.getAllStoreKeys()
+  }
+
+  public override async setAllStoreValues(data: { [key: string]: any }): Promise<void> {
+    if (isNimiStorageMode()) {
+      return this.getNimiKVStorage().setAllStoreValues(data)
+    }
+    return super.setAllStoreValues(data)
   }
 
   public async getVersion(): Promise<string> {
@@ -115,15 +208,27 @@ export default class WebPlatform extends IndexedDBStorage implements Platform {
   }
 
   public async getStoreBlob(key: string): Promise<string | null> {
+    if (isNimiStorageMode()) {
+      return this.getNimiBlobStorage().getStoreBlob(key)
+    }
     return localforage.getItem<string>(key)
   }
   public async setStoreBlob(key: string, value: string): Promise<void> {
+    if (isNimiStorageMode()) {
+      return this.getNimiBlobStorage().setStoreBlob(key, value)
+    }
     await localforage.setItem(key, value)
   }
   public async delStoreBlob(key: string) {
+    if (isNimiStorageMode()) {
+      return this.getNimiBlobStorage().delStoreBlob(key)
+    }
     return localforage.removeItem(key)
   }
   public async listStoreBlobKeys(): Promise<string[]> {
+    if (isNimiStorageMode()) {
+      return this.getNimiBlobStorage().listStoreBlobKeys()
+    }
     return localforage.keys()
   }
 
@@ -202,21 +307,39 @@ export default class WebPlatform extends IndexedDBStorage implements Platform {
   }
 
   public getImageGenerationStorage(): ImageGenerationStorage {
-    if (!this.imageGenerationStorage) {
+    if (isNimiStorageMode()) {
+      if (!(this.imageGenerationStorage instanceof NimiImageGenerationStorage)) {
+        this.imageGenerationStorage = new NimiImageGenerationStorage()
+      }
+      return this.imageGenerationStorage
+    }
+    if (!this.imageGenerationStorage || this.imageGenerationStorage instanceof NimiImageGenerationStorage) {
       this.imageGenerationStorage = new IndexedDBImageGenerationStorage()
     }
     return this.imageGenerationStorage
   }
 
   public getSessionMetaStorage(): SessionMetaStorage {
-    if (!this.sessionMetaStorage) {
+    if (isNimiStorageMode()) {
+      if (!(this.sessionMetaStorage instanceof NimiSessionMetaStorage)) {
+        this.sessionMetaStorage = new NimiSessionMetaStorage()
+      }
+      return this.sessionMetaStorage
+    }
+    if (!this.sessionMetaStorage || this.sessionMetaStorage instanceof NimiSessionMetaStorage) {
       this.sessionMetaStorage = new IndexedDBSessionMetaStorage()
     }
     return this.sessionMetaStorage
   }
 
   public getSessionRowStore(): SessionRowStorePort {
-    if (!this.sessionRowStore) {
+    if (isNimiStorageMode()) {
+      if (!(this.sessionRowStore instanceof NimiSessionRowStore)) {
+        this.sessionRowStore = new NimiSessionRowStore()
+      }
+      return this.sessionRowStore
+    }
+    if (!this.sessionRowStore || this.sessionRowStore instanceof NimiSessionRowStore) {
       this.sessionRowStore = new IndexedDBSessionRowStore()
     }
     return this.sessionRowStore

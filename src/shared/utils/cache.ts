@@ -1,4 +1,4 @@
-import { storageName } from '../nimi/workspace-storage'
+import { isNimiStorageMode, storageName } from '../nimi/workspace-storage'
 // Cross-platform cache implementation that works in both renderer and main processes
 export interface CacheItem<T> {
   value: T
@@ -12,6 +12,7 @@ const pendingPromises = new Map<string, Promise<unknown>>()
 const memoryCache = new Map<string, CacheItem<unknown>>()
 
 function hasLocalForageRuntime(): boolean {
+  if (isNimiStorageMode()) return false
   return typeof globalThis === 'object' && 'localforage' in globalThis
 }
 

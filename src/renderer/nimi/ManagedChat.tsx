@@ -7,8 +7,9 @@ import {
   waitForNimiShell,
 } from '@nimiplatform/app-shell'
 import { NIMI_CHAT_SLOT_ID, setNimiChatScope } from '@shared/nimi/model'
+import { clearActiveNimiScope } from '@shared/nimi/workspace-storage'
 import { type ReactNode, useEffect, useState } from 'react'
-import { createChatboxWorkspaceGuard, isHostedWebBootstrap } from './web-session'
+import { createChatboxWorkspaceGuard } from './web-session'
 import './managed-chat.css'
 
 const language = navigator.language.startsWith('zh') ? 'zh' : 'en'
@@ -38,14 +39,11 @@ export default function ManagedChat({ children }: { children: ReactNode }) {
       applyScope(target.scope)
       setSlotState(target.getSlotState(NIMI_CHAT_SLOT_ID))
 
-      const guard = createChatboxWorkspaceGuard({
-        requiresVerification: isHostedWebBootstrap(target.bootstrap),
-        realmEnvironmentId: target.bootstrap.realmEnvironmentId,
-      })
+      const guard = createChatboxWorkspaceGuard()
 
-      const syncSnapshot = () => {
+      const syncSnapshot = (nextScope: NimiAppScope | null = target.scope) => {
         void guard
-          .sync(target.snapshot)
+          .sync(target.snapshot, nextScope)
           .then((ready) => {
             if (!cancelled) setWorkspaceReady(ready)
           })
@@ -58,14 +56,19 @@ export default function ManagedChat({ children }: { children: ReactNode }) {
       const onReady = () => {
         applyScope(target.scope)
         setSlotState(target.getSlotState(NIMI_CHAT_SLOT_ID))
-        syncSnapshot()
+        syncSnapshot(target.scope)
       }
       const onScopeChange = (event: NimiShellEvents['nimi:scope-change']) => {
         applyScope(event.detail.scope)
+        syncSnapshot(event.detail.scope)
       }
       const onStateChange = () => {
         applyScope(target.scope)
-        syncSnapshot()
+        syncSnapshot(target.scope)
+      }
+      const onDisconnected = () => {
+        applyScope(target.scope)
+        syncSnapshot(target.scope)
       }
       const onSlotChange = (event: NimiShellEvents['nimi:slot-change']) => {
         if (event.detail.slotId === NIMI_CHAT_SLOT_ID) {
@@ -81,15 +84,17 @@ export default function ManagedChat({ children }: { children: ReactNode }) {
       target.addEventListener('nimi:ready', onReady)
       target.addEventListener('nimi:scope-change', onScopeChange)
       target.addEventListener('nimi:state-change', onStateChange)
+      target.addEventListener('nimi:disconnected', onDisconnected)
       target.addEventListener('nimi:slot-change', onSlotChange)
       target.addEventListener('nimi:revoked', onRevoked)
 
-      syncSnapshot()
+      syncSnapshot(target.scope)
 
       cleanupListeners = () => {
         target.removeEventListener('nimi:ready', onReady)
         target.removeEventListener('nimi:scope-change', onScopeChange)
         target.removeEventListener('nimi:state-change', onStateChange)
+        target.removeEventListener('nimi:disconnected', onDisconnected)
         target.removeEventListener('nimi:slot-change', onSlotChange)
         target.removeEventListener('nimi:revoked', onRevoked)
       }
@@ -111,6 +116,7 @@ export default function ManagedChat({ children }: { children: ReactNode }) {
         cancelled = true
         controller.abort()
         cleanupListeners?.()
+        clearActiveNimiScope()
         if (activeShell) setNimiChatScope(null)
       }
     }
@@ -118,6 +124,7 @@ export default function ManagedChat({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
       cleanupListeners?.()
+      clearActiveNimiScope()
       if (activeShell) setNimiChatScope(null)
     }
   }, [])

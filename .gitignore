@@ -208,3 +208,6 @@ tmp_*.*
 # Local headless evaluation artifacts
 /jobs/
 /scripts/terminal_bench/__pycache__/
+
+# Local Nimi development caches and acceptance captures
+/.nimi/local/

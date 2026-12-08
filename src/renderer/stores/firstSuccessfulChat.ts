@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import type { SessionTranscriptCursor } from '@chatbox/core/ports'
 import { isEmptyMessage } from '@shared/utils/message'
 import { defaultSessionsForCN, defaultSessionsForEN } from '@/packages/initial_data'
@@ -27,7 +28,7 @@ function readStoredValue(): { available: boolean; value: FirstSuccessfulChatStor
   if (!localStorage) return { available: false, value: null }
 
   try {
-    const value = localStorage.getItem(FIRST_SUCCESSFUL_CHAT_KEY)
+    const value = localStorage.getItem(storageName(FIRST_SUCCESSFUL_CHAT_KEY))
     return { available: true, value: value === '0' || value === '1' ? value : null }
   } catch {
     return { available: false, value: null }
@@ -39,7 +40,7 @@ function writeStoredValue(value: FirstSuccessfulChatStorageValue): boolean {
   if (!localStorage) return false
 
   try {
-    localStorage.setItem(FIRST_SUCCESSFUL_CHAT_KEY, value)
+    localStorage.setItem(storageName(FIRST_SUCCESSFUL_CHAT_KEY), value)
     return true
   } catch {
     return false
@@ -55,7 +56,7 @@ export function resetFirstSuccessfulChatForDebug(): void {
   if (!localStorage) return
 
   try {
-    localStorage.removeItem(FIRST_SUCCESSFUL_CHAT_KEY)
+    localStorage.removeItem(storageName(FIRST_SUCCESSFUL_CHAT_KEY))
   } catch {
     // Ignore storage failures in debug reset paths.
   }

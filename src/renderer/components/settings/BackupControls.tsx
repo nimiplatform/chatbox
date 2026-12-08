@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { inspectBackup } from '@chatbox/core/backup-import'
 import type { BackupExportFormat } from '@chatbox/core/backup-export'
 import { type BackupResult, type BackupSelection, getBackupImportPartialResult } from '@chatbox/core/backup-v3'
@@ -140,6 +141,9 @@ export function BackupControls() {
     setResult(null)
     try {
       const manifest = await inspectBackup(file)
+      if (isNimiManaged && manifest.selection.credentials) {
+        throw new Error('Choose a backup exported without credentials. Model credentials for this workspace are managed in Nimi Home.')
+      }
       setPreview({ file, manifest })
     } catch (error) {
       setResult({
@@ -393,6 +397,7 @@ export function BackupControls() {
                   />
                   <Checkbox
                     label={t('Include credentials')}
+                    disabled={isNimiManaged}
                     checked={selection.credentials}
                     onChange={(event) => {
                       const checked = event.currentTarget.checked

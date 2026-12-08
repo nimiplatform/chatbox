@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import { getDefaultStore } from 'jotai'
 import { currentSessionIdAtom } from '@/stores/atoms/sessionAtoms'
 import { createStartupDiagnostic, diagnosticSignature, type SessionStartupDiagnostic } from './diagnostics'
@@ -23,7 +24,7 @@ function storage(): Storage | null {
 
 function readJson<T>(key: string): T | null {
   try {
-    const raw = storage()?.getItem(key)
+    const raw = storage()?.getItem(storageName(key))
     return raw ? (JSON.parse(raw) as T) : null
   } catch {
     return null
@@ -32,7 +33,7 @@ function readJson<T>(key: string): T | null {
 
 function writeJson(key: string, value: unknown) {
   try {
-    storage()?.setItem(key, JSON.stringify(value))
+    storage()?.setItem(storageName(key), JSON.stringify(value))
   } catch {
     // Recovery state is best effort and must never stop the renderer from starting.
   }
@@ -40,7 +41,7 @@ function writeJson(key: string, value: unknown) {
 
 function removeKey(key: string) {
   try {
-    storage()?.removeItem(key)
+    storage()?.removeItem(storageName(key))
   } catch {
     // Recovery state is best effort and must never stop the renderer from starting.
   }

@@ -1,9 +1,10 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import { useAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { useState } from 'react'
 
 const MAX_HISTORY_LENGTH = 20
-const inputBoxHistoryAtom = atomWithStorage<string[]>('input-box-history', [])
+const inputBoxHistoryAtom = atomWithStorage<string[]>(storageName('input-box-history'), [])
 
 const useInputBoxHistory = () => {
   const [currentHistoryIndex, setCurrentHistoryIndex] = useState(-1)

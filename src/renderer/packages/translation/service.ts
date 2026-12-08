@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import type { TranslationCacheEntry, TranslationOptions, TranslationProvider } from './types'
 
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
@@ -74,7 +75,7 @@ export class TranslationCache {
 
   private loadFromStorage(): void {
     try {
-      const stored = localStorage.getItem(this.storageKey)
+      const stored = localStorage.getItem(storageName(this.storageKey))
       if (stored) {
         const entries = JSON.parse(stored) as TranslationCacheEntry[]
         const now = Date.now()
@@ -94,7 +95,7 @@ export class TranslationCache {
   private saveToStorage(): void {
     try {
       const entries = Array.from(this.memoryCache.values())
-      localStorage.setItem(this.storageKey, JSON.stringify(entries))
+      localStorage.setItem(storageName(this.storageKey), JSON.stringify(entries))
     } catch {
       // Silently fail on storage errors
     }

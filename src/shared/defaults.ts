@@ -1,3 +1,4 @@
+import { isNimiManaged, nimiChatSettings } from './nimi/mode'
 import { createDefaultSettings, DEFAULT_SYSTEM_PROMPT } from '@chatbox/core/domain/settings'
 import { v4 as uuidv4 } from 'uuid'
 import { type Config, ModelProviderEnum, type SessionSettings, type Settings } from './types'
@@ -19,6 +20,7 @@ export function getDefaultPrompt() {
 }
 
 export function chatSessionSettings(): SessionSettings {
+  if (isNimiManaged) return { ...nimiChatSettings, maxContextMessageCount: Number.MAX_SAFE_INTEGER }
   return {
     provider: ModelProviderEnum.ChatboxAI,
     modelId: 'chatboxai-4',

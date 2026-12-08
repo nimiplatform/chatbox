@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite'
 import localforage from 'localforage'
 import { v4 as uuidv4 } from 'uuid'
@@ -92,21 +93,21 @@ export class LocalStorage implements Storage {
   public async setStoreValue(key: string, value: any) {
     // 为什么序列化成 JSON？
     // 因为 IndexedDB 作为底层驱动时，可以直接存储对象，但是如果对象中包含函数或引用，将会直接报错
-    localStorage.setItem(key, JSON.stringify(value))
+    localStorage.setItem(storageName(key), JSON.stringify(value))
   }
   public async getStoreValue(key: string) {
-    const json = localStorage.getItem(key)
+    const json = localStorage.getItem(storageName(key))
     return json ? JSON.parse(json) : null
   }
   public async delStoreValue(key: string) {
-    return localStorage.removeItem(key)
+    return localStorage.removeItem(storageName(key))
   }
   public async getAllStoreValues(): Promise<{ [key: string]: any }> {
     const ret: { [key: string]: any } = {}
 
     // 仅返回有效的key
     for (const key of this.validStorageKeys) {
-      const val = localStorage.getItem(key)
+      const val = localStorage.getItem(storageName(key))
       if (val) {
         try {
           ret[key] = JSON.parse(val)
@@ -120,7 +121,7 @@ export class LocalStorage implements Storage {
   }
   public async getAllStoreKeys(): Promise<string[]> {
     // 仅返回有效的key
-    return Object.keys(localStorage).filter((k) => this.validStorageKeys.includes(k))
+    return this.validStorageKeys.filter((key) => localStorage.getItem(storageName(key)) !== null)
   }
   public async setAllStoreValues(data: { [key: string]: any }): Promise<void> {
     for (const [key, value] of Object.entries(data)) {
@@ -717,7 +718,7 @@ export class MobileSQLiteStorage implements Storage {
 }
 
 export class IndexedDBStorage implements Storage {
-  private store = localforage.createInstance({ name: 'chatboxstore' })
+  private store = localforage.createInstance({ name: storageName('chatboxstore') })
 
   public getStorageType(): string {
     return 'INDEXEDDB'

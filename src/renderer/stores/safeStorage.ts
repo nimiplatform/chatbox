@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
 
 const getBrowserStorage = (): Storage | undefined => {
@@ -18,7 +19,7 @@ export const safeStorage: PersistStorage<unknown> = {
       return null
     }
     try {
-      const value = storage.getItem(name)
+      const value = storage.getItem(storageName(name))
       if (!value) {
         return null
       }
@@ -33,7 +34,7 @@ export const safeStorage: PersistStorage<unknown> = {
       return
     }
     try {
-      storage.setItem(name, JSON.stringify(value))
+      storage.setItem(storageName(name), JSON.stringify(value))
     } catch {
       // ignore persistence errors so callers don't fail
     }
@@ -44,7 +45,7 @@ export const safeStorage: PersistStorage<unknown> = {
       return
     }
     try {
-      storage.removeItem(name)
+      storage.removeItem(storageName(name))
     } catch {
       // ignore persistence errors so callers don't fail
     }

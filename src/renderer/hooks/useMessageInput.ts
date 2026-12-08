@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import { useAtomValue } from 'jotai'
 import { debounce } from 'lodash'
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -16,7 +17,7 @@ export function useMessageInput(initialMessage = '', _options: Partial<Options> 
   const draftRef = useRef<string>(initialMessage)
 
   const draftStorageKey = useMemo(() => {
-    return options.isNewSession ? 'new-chat' : `draft-${currentSessionId}`
+    return storageName(options.isNewSession ? 'new-chat' : `draft-${currentSessionId}`)
   }, [currentSessionId, options.isNewSession])
 
   const restoreDraft = useCallback(() => {

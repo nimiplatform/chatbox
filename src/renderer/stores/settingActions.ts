@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { isUsingOAuth, mergeSharedOAuthProviderSettings } from '@shared/oauth'
 import { ModelProviderEnum } from '@shared/types'
 import { getDefaultStore } from 'jotai'
@@ -7,6 +8,7 @@ import { isChatboxAIProPlan } from './licensePlan'
 import { settingsStore } from './settingsStore'
 
 export function needEditSetting() {
+  if (isNimiManaged) return false
   const settings = settingsStore.getState()
 
   // 激活了chatbox ai

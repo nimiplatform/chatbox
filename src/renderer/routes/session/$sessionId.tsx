@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { resolveSessionMode } from '@chatbox/core/session/mode-policy'
 import { Box, Button, Loader } from '@mantine/core'
 import type { ModelProvider } from '@shared/types'
@@ -121,7 +122,7 @@ function RouteComponent() {
 
   const welcomeCardMode = useMemo(
     () =>
-      getHomeWelcomeCardMode({
+      isNimiManaged ? 'none' : getHomeWelcomeCardMode({
         providerCount: providers.length,
         isLoggedIn,
         hasLicense,

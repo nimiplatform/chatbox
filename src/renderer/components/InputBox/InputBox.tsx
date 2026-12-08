@@ -120,6 +120,8 @@ import { CompressionModal } from '../common/CompressionModal'
 import { ScalableIcon } from '../common/ScalableIcon'
 import Disclaimer from '../Disclaimer'
 import { ModelProviderIcon } from '../icons/ModelProviderIcon'
+import { isNimiManaged } from '@shared/nimi/mode'
+import { isNimiChatConnected } from '@shared/nimi/model'
 import ModelSelectorV2 from '../ModelSelectorV2'
 import AgentModeButton from './AgentModeButton'
 import { FileMiniCard, getParserTypeLabel, ImageMiniCard } from './Attachments'
@@ -921,6 +923,14 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
     const insertFilesRef = useRef<(files: File[], options?: InsertFilesOptions) => void>(() => {})
 
     const handleSubmit = async (needGenerating = true, options: SubmitOptions = {}) => {
+      if (isNimiManaged && !isNimiChatConnected()) {
+        toastActions.add(navigator.language.startsWith('zh') ? '请重新连接 Nimi，再发送这份草稿。' : 'Reconnect to Nimi to send this draft.')
+        return
+      }
+      if (isNimiManaged && (attachments.length > 0 || pictureKeys.length > 0 || isAgentModeActive || knowledgeBase || webBrowsingMode)) {
+        toastActions.add(navigator.language.startsWith('zh') ? '此连接支持文本对话。含附件、搜索或工具的请求请使用独立 Chatbox。' : 'This connection supports text chat. Use standalone Chatbox for attachments, search or tools.')
+        return
+      }
       const submitAction = getSubmitAction({
         generating,
         compactionBlocking,
@@ -1477,6 +1487,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     const onPaste = useCallback(
       (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+        if (isNimiManaged) return
         if (sessionType === 'picture') {
           return
         }
@@ -1524,6 +1535,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     // 拖拽上传
     const { getRootProps, getInputProps } = useDropzone({
+      disabled: isNimiManaged,
       onDrop: (acceptedFiles: File[], fileRejections) => {
         insertFiles(acceptedFiles)
         // Show toast for rejected files (only in non-agent mode, agent mode accepts all)
@@ -1990,7 +2002,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
               {/* Left Group: Tool Buttons */}
               <Flex align="center" gap={0}>
-                <AttachmentMenu onImageUploadClick={onImageUploadClick} onFileUploadClick={onFileUploadClick} t={t} />
+                {!isNimiManaged && <AttachmentMenu onImageUploadClick={onImageUploadClick} onFileUploadClick={onFileUploadClick} t={t} />}
 
                 <ReasoningControlButton
                   provider={model?.provider}
@@ -2000,7 +2012,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   onChange={(level) => void handleReasoningLevelChange(level)}
                 />
 
-                <AgentModeButton
+                {!isNimiManaged && <AgentModeButton
                   sessionId={currentSessionId || 'new'}
                   providerId={model?.provider}
                   modelId={model?.modelId}
@@ -2018,7 +2030,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   onSkillSelect={insertSkillCommand}
                   draftCopilotId={draftCopilotId}
                   draftCopilotName={draftCopilotName}
-                />
+                />}
 
                 {!isSmallScreen &&
                   canCreateThread &&
@@ -2139,7 +2151,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
                 {/* Model Selector */}
                 <Box className="min-w-0 flex-1 justify-end max-w-[200px]">
-                  <ModelSelectorV2
+                  {isNimiManaged ? <UnstyledButton onClick={() => window.dispatchEvent(new Event('chatbox:open-model-config'))}>Nimi ▾</UnstyledButton> : <ModelSelectorV2
                     onSelect={handleSelectModel}
                     selectedProviderId={model?.provider}
                     selectedModelId={model?.modelId}
@@ -2173,7 +2185,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                         className="text-[var(--chatbox-tint-tertiary)] rotate-90 flex-shrink-0"
                       />
                     </UnstyledButton>
-                  </ModelSelectorV2>
+                  </ModelSelectorV2>}
                 </Box>
               </Flex>
             </Flex>

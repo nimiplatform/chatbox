@@ -1,3 +1,4 @@
+import { storageName } from '../nimi/workspace-storage'
 // Cross-platform cache implementation that works in both renderer and main processes
 export interface CacheItem<T> {
   value: T
@@ -28,7 +29,7 @@ class CrossPlatformStorage {
     if (hasLocalForageRuntime()) {
       try {
         const localforage = (await import('localforage')).default
-        const store = localforage.createInstance({ name: this.name })
+        const store = localforage.createInstance({ name: storageName(this.name) })
         return await store.getItem<string>(key)
       } catch (error) {
         console.error('Error accessing localforage:', error)
@@ -45,7 +46,7 @@ class CrossPlatformStorage {
     if (hasLocalForageRuntime()) {
       try {
         const localforage = (await import('localforage')).default
-        const store = localforage.createInstance({ name: this.name })
+        const store = localforage.createInstance({ name: storageName(this.name) })
         await store.setItem(key, value)
         return
       } catch (error) {
@@ -64,7 +65,7 @@ class CrossPlatformStorage {
     if (hasLocalForageRuntime()) {
       try {
         const localforage = (await import('localforage')).default
-        const store = localforage.createInstance({ name: this.name })
+        const store = localforage.createInstance({ name: storageName(this.name) })
         await store.removeItem(key)
         return
       } catch (error) {

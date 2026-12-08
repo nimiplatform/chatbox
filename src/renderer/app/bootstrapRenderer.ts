@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 /// <reference types="vite/client" />
 
 import { startChatboxAPIOriginProbing } from '@shared/request/chatboxai_pool'
@@ -46,7 +47,7 @@ function isSessionWorkInFlight(): boolean {
 /** Runs the pre-render migration and telemetry phase in its historical order. */
 export async function initializeRenderer(): Promise<void> {
   log.info('initializeApp')
-  const apiOriginStore = localforage.createInstance({ name: 'chatboxcache' })
+  const apiOriginStore = localforage.createInstance({ name: storageName('chatboxcache') })
   startChatboxAPIOriginProbing({
     storage: {
       get: (key) => apiOriginStore.getItem(key),

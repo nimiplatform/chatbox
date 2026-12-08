@@ -1,3 +1,5 @@
+import { isNimiManaged } from '../nimi/mode'
+import { NimiChatModel } from '../nimi/model'
 import { enrichModelFromRegistry } from '../model-registry/enrich'
 import { ModelProviderNotFoundError } from '../models/errors'
 import type { ModelInterface } from '../models/types'
@@ -136,6 +138,10 @@ export function getModel(
   config: Config,
   dependencies: ModelDependencies
 ): ModelInterface {
+  if (isNimiManaged) {
+    if (settings.provider !== 'nimi') throw new Error('Select the Nimi text model to use this conversation. Standalone providers are unavailable in this connection.')
+    return new NimiChatModel(dependencies)
+  }
   console.debug('getModel (registry)', settings.provider, settings.modelId)
 
   const provider = settings.provider

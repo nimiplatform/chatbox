@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import { MESSAGE_TREE } from './session-row-idb-tree'
 import { prefetchTreeLinks, treeLinksCache } from './session-row-idb-links'
 import { stageIndexedDBImportRows, disposeIndexedDBImportRows } from './session-row-idb-import'
@@ -183,7 +184,7 @@ export class IndexedDBSessionRowStore implements SessionRowStorePort {
 
   private async openDatabase(generation = this.openGeneration): Promise<void> {
     const db = await openSessionRowDatabase(
-      SESSION_ROW_DB_NAME,
+      storageName(SESSION_ROW_DB_NAME),
       () => generation === this.openGeneration,
       (db) => {
         if (this.db === db) this.close()

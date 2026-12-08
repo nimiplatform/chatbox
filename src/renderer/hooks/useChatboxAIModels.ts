@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { type ChatboxAILicenseDetail, ModelProviderEnum, type ProviderModelInfo } from '@shared/types'
 import { type QueryFilters, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo } from 'react'
@@ -70,6 +71,7 @@ const useChatboxAIModels = () => {
 
   const { data, ...others } = useQuery({
     queryKey: [CHATBOX_AI_MODELS_QUERY_KEY, language, licenseKey],
+    enabled: !isNimiManaged,
     queryFn: async () => {
       const [manifest, modelList] = await Promise.all([
         getModelManifest({

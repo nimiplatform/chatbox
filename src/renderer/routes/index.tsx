@@ -1,3 +1,5 @@
+import { storageName } from '@shared/nimi/workspace-storage'
+import { isNimiManaged, nimiChatSettings } from '@shared/nimi/mode'
 import NiceModal from '@ebay/nice-modal-react'
 import { ActionIcon, Avatar, Box, Divider, Flex, ScrollArea, Space, Stack, Text } from '@mantine/core'
 import {
@@ -92,7 +94,7 @@ function Index() {
   const clearSessionAgentMode = useUIStore((s) => s.clearSessionAgentMode)
   const [session, setSession] = useState<SessionHeader>(() => {
     const settings = settingsStore.getState().getSettings()
-    const model = settings.defaultChatModel
+    const model = isNimiManaged ? nimiChatSettings : settings.defaultChatModel
       ? { provider: settings.defaultChatModel.provider, modelId: settings.defaultChatModel.model }
       : lastUsedModelStore.getState().chat || resolveChatboxLicenseDefaultModel(settings)
     return { id: 'new', name: 'Untitled', type: 'chat', threadName: '', settings: { ...model } }
@@ -115,7 +117,7 @@ function Index() {
   const { isExceeded, isExceededResolved } = useVersion()
   const welcomeCardMode = useMemo(
     () =>
-      getHomeWelcomeCardMode({
+      isNimiManaged ? 'none' : getHomeWelcomeCardMode({
         providerCount: providers.length,
         isLoggedIn,
         hasLicense,
@@ -160,7 +162,7 @@ function Index() {
   useEffect(() => {
     setSession((old) => {
       if (
-        hasCompletedFirstSuccessfulChat === false &&
+        !isNimiManaged && hasCompletedFirstSuccessfulChat === false &&
         isLoggedIn &&
         !session.copilotId &&
         !hasUserSelectedModelRef.current
@@ -337,7 +339,7 @@ function Index() {
       }
 
       switchCurrentSession(newSession.id)
-      localStorage.removeItem('new-chat')
+      localStorage.removeItem(storageName('new-chat'))
 
       return newSession
     },

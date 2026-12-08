@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import type { SessionMetaRepositoryPort } from '@chatbox/core/ports'
 import { applySortedSessionRecord, sortSessionRecords } from '@chatbox/core/utils/session-sort'
 import type { SessionMetaPage, SessionMetaRecord } from '@shared/types'
@@ -37,7 +38,7 @@ export class IndexedDBSessionMetaStorage implements SessionMetaStorage {
 
   constructor() {
     if (typeof BroadcastChannel === 'undefined') return
-    this.changeChannel = new BroadcastChannel(CHANGE_CHANNEL_NAME)
+    this.changeChannel = new BroadcastChannel(storageName(CHANGE_CHANNEL_NAME))
     this.changeChannel.onmessage = () => {
       this.visibleSnapshots.clear()
       // A read in flight may predate the other tab's write.
@@ -121,7 +122,7 @@ export class IndexedDBSessionMetaStorage implements SessionMetaStorage {
       // `The requested version (X) is less than the existing version (Y)` —— 例如 1.22 → 1.21 降级后无法发消息。
       // 如确需引入 version/schema 变更：只做加法式变更（新 store/索引，keyPath 不变），
       // 并保留 db-schema-guard，让降级产生的 VersionError 显示更新引导，而不是静默改写数据。
-      const request = indexedDB.open(DB_NAME)
+      const request = indexedDB.open(storageName(DB_NAME))
       watchDbOpenBlocked(DB_NAME, request)
 
       request.onerror = () => reject(toDbOpenError(DB_NAME, request.error))

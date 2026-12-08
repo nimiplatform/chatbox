@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { Box, Flex, Text, TextInput, UnstyledButton } from '@mantine/core'
 import { TestId } from '@shared/automation/testids'
 import { IconChevronLeft, IconChevronRight, IconSearch, IconSparkles, IconX } from '@tabler/icons-react'
@@ -31,8 +32,18 @@ import { useIsSmallScreen } from '@/hooks/useScreenChange'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 export const Route = createFileRoute('/settings')({
-  component: RouteComponent,
+  component: isNimiManaged ? NimiSettingsEntry : RouteComponent,
 })
+
+function NimiSettingsEntry(): React.ReactElement | null {
+  const navigate = useNavigate()
+  const pathname: string = useRouterState({ select: (state) => state.location.pathname })
+  const dataPage = pathname === '/settings/data'
+  useEffect(() => {
+    if (!dataPage && pathname.startsWith('/settings')) void navigate({ to: '/', replace: true }).then(() => window.dispatchEvent(new Event('chatbox:open-model-config')))
+  }, [dataPage, pathname, navigate])
+  return dataPage ? <div className="h-full overflow-auto"><Outlet /></div> : null
+}
 
 const NESTED_PAGE_TITLES: Record<string, string> = {
   'app-icon': 'App icon',

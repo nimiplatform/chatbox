@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import type { FileEditRequest, FileEditResult } from '@shared/file-edits'
 /** biome-ignore-all lint/suspicious/noExplicitAny: <any> */
 
@@ -32,7 +33,7 @@ import { parseTextFileLocally } from './web_platform_utils'
 
 const log = getLogger('desktop-platform')
 
-const store = localforage.createInstance({ name: 'chatboxstore' })
+const store = localforage.createInstance({ name: storageName('chatboxstore') })
 
 export default class DesktopPlatform implements Platform {
   public type: PlatformType = 'desktop'

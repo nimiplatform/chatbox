@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import { atomWithStorage, createJSONStorage } from 'jotai/utils'
 
 const browserStorage = createJSONStorage<string | null>()
@@ -14,7 +15,7 @@ const currentSessionStorage = {
 }
 
 export const currentSessionIdAtom = atomWithStorage<string | null>(
-  '_currentSessionIdCachedAtom',
+  storageName('_currentSessionIdCachedAtom'),
   null,
   currentSessionStorage
 )

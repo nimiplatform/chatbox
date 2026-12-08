@@ -1,3 +1,5 @@
+import { storageName } from '@shared/nimi/workspace-storage'
+import { isNimiManaged } from '@shared/nimi/mode'
 import NiceModal from '@ebay/nice-modal-react'
 import {
   Button,
@@ -171,6 +173,10 @@ function Root() {
     ;(async () => {
       // Wait for stores to hydrate from persistent storage
       await Promise.all([initSettingsStore(), initOnboardingStore()])
+      if (isNimiManaged) {
+        initialized.current = true
+        return
+      }
       void prefetchModelRegistry()
 
       const syncRemoteConfig = async () => {
@@ -276,7 +282,7 @@ function Root() {
     const { startupPage } = settingsStore.getState()
     let sid = ''
     try {
-      sid = JSON.parse(localStorage.getItem('_currentSessionIdCachedAtom') || '""') as string
+      sid = JSON.parse(localStorage.getItem(storageName('_currentSessionIdCachedAtom')) || '""') as string
     } catch {
       sid = ''
     }
@@ -440,7 +446,7 @@ function Root() {
       {/* <WelcomeDialog /> */}
       <Toasts /> {/* mui */}
       <ErrorBoundary name="settings-modal" fallback={SettingsModalErrorFallback}>
-        <SettingsModal />
+        {!isNimiManaged && <SettingsModal />}
       </ErrorBoundary>
     </Box>
   )

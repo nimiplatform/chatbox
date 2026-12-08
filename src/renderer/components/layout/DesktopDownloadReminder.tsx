@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { Button, Flex, Paper, Stack, Text } from '@mantine/core'
 import { IconDeviceDesktop, IconDeviceMobile, IconDownload, IconX } from '@tabler/icons-react'
 import { useLocation } from '@tanstack/react-router'
@@ -15,7 +16,7 @@ const ANDROID_APK_URL = 'https://chatboxai.app/zh/install?download=android_apk'
 export function useWebAppDownloadPromptVisible() {
   const location = useLocation()
   const dismissed = useSettingsStore((state) => state.chatboxAIDesktopPromptDismissed)
-  if (platform.type !== 'web' || dismissed) {
+  if (isNimiManaged || platform.type !== 'web' || dismissed) {
     return false
   }
   return !(location.pathname.startsWith('/settings') || Boolean((location.search as Record<string, unknown>)?.settings))

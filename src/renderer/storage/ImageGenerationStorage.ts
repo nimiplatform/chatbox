@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import type { ImageGeneration, ImageGenerationPage } from '@shared/types'
 import { reportDbOpenSucceeded, toDbOpenError, watchDbOpenBlocked, watchDbVersionChange } from './db-schema-guard'
 
@@ -47,7 +48,7 @@ export class IndexedDBImageGenerationStorage implements ImageGenerationStorage {
 
   private openDatabase(): Promise<void> {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open(DB_NAME, 1)
+      const request = indexedDB.open(storageName(DB_NAME), 1)
       watchDbOpenBlocked(DB_NAME, request)
 
       request.onerror = () => reject(toDbOpenError(DB_NAME, request.error))

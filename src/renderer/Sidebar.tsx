@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { registerPlugin } from '@capacitor/core'
 import { Box, Button, Flex, Image, NavLink, Stack, Text } from '@mantine/core'
 import SwipeableDrawer from '@mui/material/SwipeableDrawer'
@@ -255,12 +256,12 @@ export default function Sidebar() {
             shortcut={isSmallScreen ? undefined : ['mod', 'K']}
             onClick={handleOpenSearch}
           />
-          <SidebarNavRow
+          {!isNimiManaged && <SidebarNavRow
             testId={TestId.sidebar.newImage}
             label={t('Create Image')}
             icon={IconPhotoPlus}
             onClick={handleCreateNewPictureSession}
-          />
+          />}
           <SidebarNavRow
             label={t('My Copilots')}
             icon={IconMessageChatbot}
@@ -301,7 +302,7 @@ export default function Sidebar() {
 
         <Stack gap="xs" px="xs" pb="xs">
           <Divider />
-          {showDownloadApp && !showDesktopDownloadCard && (
+          {!isNimiManaged && showDownloadApp && !showDesktopDownloadCard && (
             <SidebarNavRow
               testId={TestId.sidebar.downloadApp}
               label={t('Download app')}
@@ -309,6 +310,10 @@ export default function Sidebar() {
               onClick={handleDownloadApp}
             />
           )}
+          {isNimiManaged && <SidebarNavRow label={t('Data & Backup')} icon={IconDownload} onClick={() => {
+            void navigate({ to: '/settings/data' })
+            closeOnSmallScreen()
+          }} />}
           {isSmallScreen && <NewChatButton onClick={handleCreateNewSession} />}
           <Flex align="center" gap={2}>
             <Box flex={1} miw={0}>

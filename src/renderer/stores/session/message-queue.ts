@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import { withSessionGenerationLock } from '@chatbox/core/generation'
 import { createMessage, type Message } from '@shared/types'
 import { v4 as uuidv4 } from 'uuid'
@@ -80,7 +81,7 @@ const PERSIST_KEY = 'chatbox-message-queue-state'
 function loadPersistedState(): MessageQueueState {
   try {
     if (typeof localStorage === 'undefined') return { queues: {}, paused: {} }
-    const raw = localStorage.getItem(PERSIST_KEY)
+    const raw = localStorage.getItem(storageName(PERSIST_KEY))
     if (!raw) return { queues: {}, paused: {} }
     const parsed = JSON.parse(raw) as MessageQueueState
     // Clear stale in-flight flags (a crash mid-delivery must retry the item)
@@ -121,9 +122,9 @@ function persistState(state: MessageQueueState): void {
       return
     }
     if (Object.keys(state.queues).length === 0 && Object.keys(state.paused).length === 0) {
-      localStorage.removeItem(PERSIST_KEY)
+      localStorage.removeItem(storageName(PERSIST_KEY))
     } else {
-      localStorage.setItem(PERSIST_KEY, JSON.stringify(state))
+      localStorage.setItem(storageName(PERSIST_KEY), JSON.stringify(state))
     }
     lastPersistFailed = false
   } catch (error) {

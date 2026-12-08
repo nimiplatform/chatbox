@@ -1,3 +1,4 @@
+import { storageName } from '@shared/nimi/workspace-storage'
 import type { BackupWorkspace } from '@chatbox/core/backup-v3'
 import type { ByteSink, ClosableByteSource } from '@chatbox/core/io'
 import { reportDbOpenSucceeded, toDbOpenError, watchDbOpenBlocked, watchDbVersionChange } from './db-schema-guard'
@@ -37,7 +38,7 @@ export class IndexedDBBackupWorkspace implements BackupWorkspace {
     if (this.db) return this.db
     if (!this.opening)
       this.opening = new Promise<IDBDatabase>((resolve, reject) => {
-        const open = indexedDB.open(DB_NAME)
+        const open = indexedDB.open(storageName(DB_NAME))
         watchDbOpenBlocked(DB_NAME, open)
         open.onupgradeneeded = () => {
           const db = open.result

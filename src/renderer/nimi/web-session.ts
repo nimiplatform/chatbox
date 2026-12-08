@@ -2,6 +2,7 @@ import type { NimiAppSessionSnapshot, NimiShellBootstrap } from '@nimiplatform/a
 import {
   accountNamespace,
   enterWorkspace,
+  requireVerifiedWorkspace,
   requiresVerifiedWorkspace,
   retireWorkspace,
   storageName,
@@ -36,6 +37,7 @@ export function isHostedWebBootstrap(bootstrap?: NimiShellBootstrap | null): boo
 
 export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOptions = {}): ChatboxWorkspaceGuard {
   const needsVerification = options.requiresVerification ?? requiresVerifiedWorkspace
+  if (needsVerification) requireVerifiedWorkspace(true)
   const realmEnvironmentId = options.realmEnvironmentId || 'production'
   const reloadDocument = options.reloadDocument ?? (() => location.replace(`${location.origin}/`))
   const configureLocalForage = options.configureLocalForage ?? defaultConfigureLocalForage

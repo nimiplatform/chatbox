@@ -115,4 +115,36 @@ describe('Chatbox Nimi shell workspace guard', () => {
     ).toBe(true)
     expect(configureLocalForage).not.toHaveBeenCalled()
   })
+
+  it('namespaces storage for hosted-web bootstrap even without legacy __NIMI_APP_WEB_CONFIG__', async () => {
+    vi.stubGlobal('crypto', webcrypto)
+    vi.stubGlobal('__NIMI_APP_WEB_CONFIG__', undefined)
+    const { createChatboxWorkspaceGuard } = await import('./web-session')
+    const storage = await import('@shared/nimi/workspace-storage')
+
+    const configureLocalForage = vi.fn(() => true)
+    const guard = createChatboxWorkspaceGuard({
+      requiresVerification: true,
+      realmEnvironmentId: 'production',
+      configureLocalForage,
+    })
+
+    expect(() => storage.storageName('chatbox-session-meta')).toThrow(/Sign in/)
+
+    const signal = new AbortController().signal
+    expect(
+      await guard.sync(
+        snapshotFor({
+          status: 'signed-in',
+          user: { displayName: 'Alice', accountId: 'acct-alice' },
+          viewKey: 'identity-1',
+          signal,
+        })
+      )
+    ).toBe(true)
+
+    const aliceOwner = await storage.accountNamespace('production', 'acct-alice')
+    expect(configureLocalForage).toHaveBeenCalledWith(`chatbox:nimi:${aliceOwner}:localforage`)
+    expect(storage.storageName('chatbox-session-meta')).toBe(`chatbox:nimi:${aliceOwner}:chatbox-session-meta`)
+  })
 })

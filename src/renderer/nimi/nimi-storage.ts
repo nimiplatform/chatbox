@@ -77,7 +77,7 @@ function readErrorTokens(error: unknown): string[] {
 
 export function isNimiStorageNotFoundError(error: unknown): boolean {
   for (const token of readErrorTokens(error)) {
-    if (token === 'APP_STORAGE_ENTRY_NOT_FOUND' || token === 'NOT_FOUND' || token === 'NotFoundError' || token === '5') {
+    if (token === 'not-found' || token === 'APP_STORAGE_ENTRY_NOT_FOUND' || token === 'NOT_FOUND' || token === 'NotFoundError' || token === '5') {
       return true
     }
   }

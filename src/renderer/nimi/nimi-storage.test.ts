@@ -75,6 +75,18 @@ describe('Chatbox Nimi Runtime-mediated storage adapters', () => {
     vi.resetModules()
   })
 
+  it('opens a fresh protected desktop store while surfacing other read failures', async () => {
+    const { scope } = createMockNimiScope('desktop-first-run')
+    const kv = new NimiRuntimeKVStorage(() => scope)
+    const read = vi.spyOn(scope.client.storage, 'readJson')
+    read.mockRejectedValueOnce(Object.assign(new Error('not-found'), { code: 'not-found' }))
+    expect(await kv.getStoreValue('settings')).toBeNull()
+
+    const denied = Object.assign(new Error('not-found'), { code: 'permission-denied' })
+    read.mockRejectedValueOnce(denied)
+    await expect(kv.getStoreValue('settings')).rejects.toBe(denied)
+  })
+
   it('round-trips KV values, oversized JSON, blobs/images, session metadata, session rows, and image generations over scope.client.storage with zero IndexedDB', async () => {
     vi.stubGlobal('indexedDB', {
       open: () => {

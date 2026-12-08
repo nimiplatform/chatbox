@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@nimiplatform/app-shell': file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-app-shell-0.24.0-rc.32.tgz
+  '@nimiplatform/app-shell': file:../../.local/nimi-packages/dev-31fa84692/nimiplatform-app-shell-0.24.0-rc.32.tgz
   '@nimiplatform/app-tools': file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-app-tools-0.16.0-rc.37.tgz
   '@nimiplatform/sdk': file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-sdk-0.24.0-rc.20.tgz
   '@nimiplatform/sdk-adapter-vercel-ai': file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-sdk-adapter-vercel-ai-0.8.0-rc.9.tgz
@@ -61,8 +61,8 @@ importers:
         specifier: ^0.5.0
         version: 0.5.0
       '@nimiplatform/app-shell':
-        specifier: file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-app-shell-0.24.0-rc.32.tgz
-        version: file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-app-shell-0.24.0-rc.32.tgz(@capacitor/app@7.1.1(@capacitor/core@7.4.5))(@capacitor/browser@7.0.3(@capacitor/core@7.4.5))(@capacitor/core@7.4.5)(@grpc/grpc-js@1.14.7)
+        specifier: file:../../.local/nimi-packages/dev-31fa84692/nimiplatform-app-shell-0.24.0-rc.32.tgz
+        version: file:../../.local/nimi-packages/dev-31fa84692/nimiplatform-app-shell-0.24.0-rc.32.tgz(@capacitor/app@7.1.1(@capacitor/core@7.4.5))(@capacitor/browser@7.0.3(@capacitor/core@7.4.5))(@capacitor/core@7.4.5)(@grpc/grpc-js@1.14.7)
       '@nimiplatform/sdk':
         specifier: file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-sdk-0.24.0-rc.20.tgz
         version: file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-sdk-0.24.0-rc.20.tgz(@grpc/grpc-js@1.14.7)
@@ -3285,8 +3285,8 @@ packages:
   '@neon-rs/load@0.0.4':
     resolution: {integrity: sha512-kTPhdZyTQxB+2wpiRcFWrDcejc4JI6tkPuS7UZCG4l6Zvc5kU/gGQ/ozvHTh1XR5tS+UlfAfGuPajjzQjCiHCw==}
 
-  '@nimiplatform/app-shell@file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-app-shell-0.24.0-rc.32.tgz':
-    resolution: {integrity: sha512-t1jIyW/Yu6arQdjm9/BDjh823qURoXcRj+TTqsPVK0ZpoZOLzpWFBs0UwPk7qef32JPCUT9F6+otKHYuGZ2d4g==, tarball: file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-app-shell-0.24.0-rc.32.tgz}
+  '@nimiplatform/app-shell@file:../../.local/nimi-packages/dev-31fa84692/nimiplatform-app-shell-0.24.0-rc.32.tgz':
+    resolution: {integrity: sha512-LTa9QDUOeIaW2RceG025DayB2iKXF6K4WzpETjFWHPKPuO6M+yhw5jDt223kz6DpA3FLvWsZcYQdDmVaLncRUQ==, tarball: file:../../.local/nimi-packages/dev-31fa84692/nimiplatform-app-shell-0.24.0-rc.32.tgz}
     version: 0.24.0-rc.32
     peerDependencies:
       '@capacitor/app': ^8.0.0
@@ -18482,7 +18482,7 @@ snapshots:
 
   '@neon-rs/load@0.0.4': {}
 
-  '@nimiplatform/app-shell@file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-app-shell-0.24.0-rc.32.tgz(@capacitor/app@7.1.1(@capacitor/core@7.4.5))(@capacitor/browser@7.0.3(@capacitor/core@7.4.5))(@capacitor/core@7.4.5)(@grpc/grpc-js@1.14.7)':
+  '@nimiplatform/app-shell@file:../../.local/nimi-packages/dev-31fa84692/nimiplatform-app-shell-0.24.0-rc.32.tgz(@capacitor/app@7.1.1(@capacitor/core@7.4.5))(@capacitor/browser@7.0.3(@capacitor/core@7.4.5))(@capacitor/core@7.4.5)(@grpc/grpc-js@1.14.7)':
     dependencies:
       '@nimiplatform/sdk': file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-sdk-0.24.0-rc.20.tgz(@grpc/grpc-js@1.14.7)
     optionalDependencies:

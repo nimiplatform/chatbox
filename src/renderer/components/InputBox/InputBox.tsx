@@ -12,6 +12,8 @@ import {
   getFileAcceptString,
   getUnsupportedFileType,
   isSupportedFile,
+  pdfExts,
+  textExts,
 } from '@shared/file-extensions'
 import { KNOWLEDGE_BASE_MAX_FILE_SIZE, KNOWLEDGE_BASE_MAX_FILE_SIZE_LABEL } from '@shared/knowledge-base'
 import { isDeepSeekWeakToolUse } from '@shared/models/utils/deepseek'
@@ -927,8 +929,8 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         toastActions.add(navigator.language.startsWith('zh') ? '请重新连接 Nimi，再发送这份草稿。' : 'Reconnect to Nimi to send this draft.')
         return
       }
-      if (isNimiManaged && (attachments.length > 0 || pictureKeys.length > 0 || isAgentModeActive || knowledgeBase || webBrowsingMode)) {
-        toastActions.add(navigator.language.startsWith('zh') ? '此连接支持文本对话。含附件、搜索或工具的请求请使用独立 Chatbox。' : 'This connection supports text chat. Use standalone Chatbox for attachments, search or tools.')
+      if (isNimiManaged && (isAgentModeActive || knowledgeBase || webBrowsingMode)) {
+        toastActions.add(navigator.language.startsWith('zh') ? '请关闭工作模式、知识库和联网搜索，再发送消息。' : 'Turn off Work Mode, knowledge base and web search to send this message.')
         return
       }
       const submitAction = getSubmitAction({
@@ -1487,7 +1489,6 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     const onPaste = useCallback(
       (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
-        if (isNimiManaged) return
         if (sessionType === 'picture') {
           return
         }
@@ -1535,7 +1536,6 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     // 拖拽上传
     const { getRootProps, getInputProps } = useDropzone({
-      disabled: isNimiManaged,
       onDrop: (acceptedFiles: File[], fileRejections) => {
         insertFiles(acceptedFiles)
         // Show toast for rejected files (only in non-agent mode, agent mode accepts all)
@@ -1545,7 +1545,9 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         }
       },
       // In agent mode, accept all file types; otherwise restrict to supported formats
-      accept: isAgentModeActive ? undefined : getFileAcceptConfig(),
+      accept: isNimiManaged
+        ? { 'image/*': ['.jpg', '.jpeg', '.png'], 'text/plain': textExts, 'application/pdf': pdfExts }
+        : isAgentModeActive ? undefined : getFileAcceptConfig(),
       noClick: true,
       noKeyboard: true,
     })
@@ -1992,7 +1994,9 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                 onChange={onFileInputChange}
                 multiple
                 accept={
-                  isAgentModeActive
+                  isNimiManaged
+                    ? [...textExts, ...pdfExts].join(',')
+                    : isAgentModeActive
                     ? platform.type === 'mobile'
                       ? LOCAL_WORK_ATTACHMENT_ACCEPT
                       : undefined
@@ -2002,7 +2006,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
               {/* Left Group: Tool Buttons */}
               <Flex align="center" gap={0}>
-                {!isNimiManaged && <AttachmentMenu onImageUploadClick={onImageUploadClick} onFileUploadClick={onFileUploadClick} t={t} />}
+                <AttachmentMenu onImageUploadClick={onImageUploadClick} onFileUploadClick={onFileUploadClick} t={t} />
 
                 <ReasoningControlButton
                   provider={model?.provider}
@@ -2149,9 +2153,8 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   </Flex>
                 </TokenCountMenu>
 
-                {/* Model Selector */}
-                <Box className="min-w-0 flex-1 justify-end max-w-[200px]">
-                  {isNimiManaged ? <UnstyledButton onClick={() => window.dispatchEvent(new Event('chatbox:open-model-config'))}>Nimi ▾</UnstyledButton> : <ModelSelectorV2
+                {!isNimiManaged && <Box className="min-w-0 flex-1 justify-end max-w-[200px]">
+                  <ModelSelectorV2
                     onSelect={handleSelectModel}
                     selectedProviderId={model?.provider}
                     selectedModelId={model?.modelId}
@@ -2185,8 +2188,8 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                         className="text-[var(--chatbox-tint-tertiary)] rotate-90 flex-shrink-0"
                       />
                     </UnstyledButton>
-                  </ModelSelectorV2>}
-                </Box>
+                  </ModelSelectorV2>
+                </Box>}
               </Flex>
             </Flex>
           </Box>

@@ -11,7 +11,7 @@ export interface ChatboxWorkspaceGuardOptions {
 }
 
 export interface ChatboxWorkspaceGuard {
-  sync(snapshot: NimiAppSessionSnapshot, scope?: NimiAppScope | null): Promise<boolean>
+  sync(snapshot: NimiAppSessionSnapshot, scope?: NimiAppScope | null): boolean
   handleRevoked(): void
   isReady(): boolean
 }
@@ -54,7 +54,7 @@ export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOption
         clearActiveNimiScope()
       }
     },
-    async sync(snapshot: NimiAppSessionSnapshot, explicitScope?: NimiAppScope | null): Promise<boolean> {
+    sync(snapshot: NimiAppSessionSnapshot, explicitScope?: NimiAppScope | null): boolean {
       const status = snapshot.identity.status
 
       if (status !== 'signed-in') {

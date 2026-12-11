@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { buildImageModelGroups, type ImageModelGroup } from '@chatbox/core/application/image-generation'
 import { ModelProviderEnum, ModelProviderType, type ProviderSettings } from '@shared/types'
 import { useQuery } from '@tanstack/react-query'
@@ -27,7 +28,7 @@ export function useProviderImageModels(
       language,
       licenseKey,
     }),
-    enabled,
+    enabled: enabled && !isNimiManaged,
   })
 
   return data || []

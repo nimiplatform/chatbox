@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { zodValidator } from '@tanstack/zod-adapter'
 import { useEffect } from 'react'
@@ -18,7 +19,7 @@ export function RouteComponent() {
   const navigate = useNavigate()
   useEffect(() => {
     if (!isSmallScreen) {
-      navigate({ to: '/settings/chatbox-ai', replace: true })
+      navigate({ to: isNimiManaged ? '/settings/appearance' : '/settings/chatbox-ai', replace: true })
     }
   }, [isSmallScreen, navigate])
 

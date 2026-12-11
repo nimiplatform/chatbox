@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const managed = vi.hoisted(() => ({ enabled: false }))
+vi.mock('@shared/nimi/mode', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@shared/nimi/mode')>()),
+  get isNimiManaged() { return managed.enabled },
+}))
+
 const {
   blobStore,
   licenseState,
@@ -226,6 +232,25 @@ describe('preprocessFile local parser fallback', () => {
     mockReportError.mockClear()
     mockCleanupOrphanedBlobs.mockReset()
     mockCleanupOrphanedBlobs.mockResolvedValue(0)
+  })
+
+  it('keeps managed PDF extraction local even with a previously selected cloud parser', async () => {
+    managed.enabled = true
+    try {
+      parserState.type = 'mineru'
+      blobStore.set('local-pdf', 'Notes')
+      mockParseFileLocally.mockResolvedValueOnce({ isSupported: true, key: 'local-pdf' })
+      const result = await prepareFileAttachment(createFile('notes.pdf'), { provider: 'nimi', modelId: 'text.generate' })
+      expect(result.content).toBe('Notes')
+      mockParseFileLocally.mockResolvedValueOnce({ isSupported: false })
+      const failed = await prepareFileAttachment(createFile('scan.pdf'), { provider: 'nimi', modelId: 'text.generate' })
+      expect(failed.error).toBeTruthy()
+      expect(mockParseFileWithMineru).not.toHaveBeenCalled()
+      expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
+      expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
+    } finally {
+      managed.enabled = false
+    }
   })
 
   it.each(['local', 'chatbox-ai'] as const)(

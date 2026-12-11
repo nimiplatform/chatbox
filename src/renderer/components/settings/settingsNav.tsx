@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { DEFAULT_COMPACTION_THRESHOLD } from '@chatbox/core/application/token-estimation/math'
 import { TestId } from '@shared/automation/testids'
 import { Theme } from '@shared/types'
@@ -83,7 +84,7 @@ export function getSettingsNavGroups(): SettingsNavGroup[] {
     { key: 'document-parser', label: 'Document Parser', icon: IconFileText },
   ]
 
-  return [
+  const groups: SettingsNavGroup[] = [
     { title: 'Account', items: [{ key: 'chatbox-ai', label: 'Chatbox AI', noTranslate: true, icon: IconSparkles }] },
     {
       title: 'Models',
@@ -118,6 +119,12 @@ export function getSettingsNavGroups(): SettingsNavGroup[] {
       ],
     },
   ]
+  if (!isNimiManaged) return groups
+
+  const available = new Set<SettingsPageKey>(['chat', 'context', 'appearance', 'hotkeys', 'data', 'about'])
+  return groups
+    .map((group) => ({ ...group, items: group.items.filter((item) => available.has(item.key)) }))
+    .filter((group) => group.items.length > 0)
 }
 
 /** Pages reached from a settings page rather than the navigation, mapped to their nav entry. */

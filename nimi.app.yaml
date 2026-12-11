@@ -10,10 +10,10 @@ surface_tone: auto
 locales:
   en:
     display_name: Chatbox
-    summary: Write and revisit text conversations in Chatbox. Choose a local or cloud model in Nimi, then continue the discussion from your chat history.
+    summary: Chat about documents and images, revisit a conversation, or create an image from a description.
   zh:
     display_name: Chatbox
-    summary: 在 Chatbox 发起和重读文本对话，通过 Nimi 选择本机或云端模型，再从历史记录中接着聊。
+    summary: 围绕文档和图片提问，回看对话，或根据描述生成图片。
 app_access:
   - runtime.consume
 ai_slots:
@@ -21,6 +21,9 @@ ai_slots:
     capability_contract: text.generate
     label: Chat Model
     required: true
+  - slot_id: image
+    capability_contract: image.generate
+    label: Image Creator
 storage_policy:
   kind: nimi-mediated-default
 build:

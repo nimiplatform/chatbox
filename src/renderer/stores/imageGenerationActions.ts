@@ -1,3 +1,4 @@
+import { isNimiManaged, nimiImageSettings } from '@shared/nimi/mode'
 import {
   type GenerateImageParams,
   type ImageGenerationHandle,
@@ -60,6 +61,9 @@ export function getImageGenerationService(): ImageGenerationService {
         ),
       resolveReferenceImage: async (key) => (await createModelDependencies()).storage.getImage(key),
       validateRequest: async (params, signal) => {
+        if (isNimiManaged && params.model.provider !== nimiImageSettings.provider) {
+          throw new Error('Start a new image with the model selected in Nimi.')
+        }
         if (params.model.provider === 'chatbox-ai') getLicenseKey()
         const capabilities = await getImageModelCapabilities(
           params.model,

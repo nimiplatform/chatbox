@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import {
   type AttachmentAnalysis,
   type AttachmentPreparationOptions,
@@ -327,6 +328,7 @@ function getDefaultSessionAttachmentEmbeddingModelLabel(): string {
 }
 
 async function canUseSessionAttachmentRag(): Promise<boolean> {
+  if (isNimiManaged) return false
   const licenseKey = settingActions.getLicenseKey() || ''
   const hasUsableLicense = hasUsableSessionAttachmentRagLicense()
   const hasDefaultEmbeddingModel = hasDefaultSessionAttachmentEmbeddingModel()
@@ -575,6 +577,10 @@ async function parsePickedAsset(
   options: AttachmentPreparationOptions
 ): Promise<ParsedAttachmentContent> {
   const file = pickedAssetAdapter.getFile(asset)
+  if (isNimiManaged) {
+    // Never send a managed attachment to an inherited account's document parser.
+    return parseFileWithLocalFallback(file, { allowChatboxAIFallback: false })
+  }
   const isTextFile = isTextFilePath(asset.name)
 
   // In agent mode, skip content parsing when no parser can produce text. The

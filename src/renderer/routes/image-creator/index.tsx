@@ -1,3 +1,4 @@
+import { isNimiManaged, nimiImageSettings } from '@shared/nimi/mode'
 import NiceModal from '@ebay/nice-modal-react'
 import {
   ActionIcon,
@@ -126,7 +127,7 @@ function InputToolbar({
       {/* Left Group: Model, Ratio, Reference */}
       <Flex align="center" gap={0} className="min-w-0 overflow-hidden">
         {/* Model Select */}
-        {isSmallScreen ? (
+        {isNimiManaged ? null : isSmallScreen ? (
           <UnstyledButton
             onClick={onModelDrawerOpen}
             className="flex min-w-0 items-center gap-1 overflow-hidden px-2 py-1 rounded-lg hover:bg-[var(--chatbox-background-tertiary)] transition-colors"
@@ -239,7 +240,7 @@ function ImageCreatorPage() {
   const { isExceeded, isExceededResolved } = useVersion()
   const welcomeCardMode = useMemo(
     () =>
-      getHomeWelcomeCardMode({
+      isNimiManaged ? 'none' : getHomeWelcomeCardMode({
         providerCount: providers.length,
         isLoggedIn,
         hasLicense,
@@ -262,7 +263,7 @@ function ImageCreatorPage() {
   const picture = useLastUsedModelStore((state) => state.picture)
   const [showHistory, setShowHistory] = useState(true)
   const [showMobileHistory, setShowMobileHistory] = useState(false)
-  const selection = resolveImageModelSelection(
+  const selection = isNimiManaged ? nimiImageSettings : resolveImageModelSelection(
     imageModelGroups,
     picture?.provider ?? ModelProviderEnum.ChatboxAI,
     picture?.modelId ?? ''

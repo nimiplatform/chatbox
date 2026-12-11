@@ -1,5 +1,11 @@
 # Chatbox
 
-Use Chatbox to write and revisit text conversations with a model provided by Nimi. Open the app from Nimi Home or its authorized Web address, connect to your Runtime, and choose a text model under Model settings. Start a new chat and send a message. Conversations, messages, settings, and attachments are stored in Nimi Runtime-mediated private app storage partitioned by your signed-in Nimi account and app save owner across both desktop and web. Signing out closes the workspace. Sign back into the same account to reopen its history. For a previous workspace, open Data & Backup and choose a Chatbox backup file you own to import. Non-sensitive UI preferences such as draft state and panel layout remain client-local.
+Start a conversation or search for a previous one in the sidebar. Use the Nimi button at the edge of the window to choose a chat model. You can paste a picture, drop a text file or attach a PDF with selectable text. Choose a model that accepts images for questions about pictures.
 
-Model calls use the route selected in Nimi. Text you submit is shared with the selected model service. To use a paid Chatbox AI plan for text, configure an OpenAI-compatible connection in Nimi Home with `https://ai.chatboxai.app/v1` and your own Chatbox License Key, then select that connection and an eligible model here. Chatbox bills your account for this traffic. File or knowledge-base analysis, voice, tools and drawing currently require standalone Chatbox. Your existing standalone account, subscription and conversations remain there.
+For a new picture, choose **Create Image** and describe what you want. You can include a reference picture. Select an image model with the Nimi button. Open the gallery to revisit the result.
+
+**Settings** includes chat, appearance, context, keyboard shortcuts and **Data & Backup**. To bring in conversations from a previous installation, import a Chatbox backup that you own.
+
+Documents are parsed locally. A scanned PDF needs a text layer. Messages, extracted text and images you submit go to the model you choose. Cloud services may charge for requests. Conversations, settings and attachments are saved in private app storage for your signed-in account. Drafts and layout preferences can stay on this device. Sign out to close the workspace.
+
+For a paid Chatbox plan, see the [Chatbox connection guide](https://docs.chatboxai.app/en/chatbox-ai-premium/openai-compatible-api). Configure the connection in Nimi Home. Knowledge-base indexing, Work Mode, web search and voice still require the standalone client.

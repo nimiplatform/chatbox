@@ -446,7 +446,7 @@ function Root() {
       {/* <WelcomeDialog /> */}
       <Toasts /> {/* mui */}
       <ErrorBoundary name="settings-modal" fallback={SettingsModalErrorFallback}>
-        {!isNimiManaged && <SettingsModal />}
+        <SettingsModal />
       </ErrorBoundary>
     </Box>
   )

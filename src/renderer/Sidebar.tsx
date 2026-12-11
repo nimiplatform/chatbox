@@ -256,12 +256,12 @@ export default function Sidebar() {
             shortcut={isSmallScreen ? undefined : ['mod', 'K']}
             onClick={handleOpenSearch}
           />
-          {!isNimiManaged && <SidebarNavRow
+          <SidebarNavRow
             testId={TestId.sidebar.newImage}
             label={t('Create Image')}
             icon={IconPhotoPlus}
             onClick={handleCreateNewPictureSession}
-          />}
+          />
           <SidebarNavRow
             label={t('My Copilots')}
             icon={IconMessageChatbot}
@@ -310,10 +310,6 @@ export default function Sidebar() {
               onClick={handleDownloadApp}
             />
           )}
-          {isNimiManaged && <SidebarNavRow label={t('Data & Backup')} icon={IconDownload} onClick={() => {
-            void navigate({ to: '/settings/data' })
-            closeOnSmallScreen()
-          }} />}
           {isSmallScreen && <NewChatButton onClick={handleCreateNewSession} />}
           <Flex align="center" gap={2}>
             <Box flex={1} miw={0}>

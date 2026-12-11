@@ -5,6 +5,7 @@ import { IconChevronLeft, IconChevronRight, IconSearch, IconSparkles, IconX } fr
 import {
   createFileRoute,
   Link,
+  Navigate,
   Outlet,
   useCanGoBack,
   useNavigate,
@@ -32,18 +33,8 @@ import { useIsSmallScreen } from '@/hooks/useScreenChange'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 export const Route = createFileRoute('/settings')({
-  component: isNimiManaged ? NimiSettingsEntry : RouteComponent,
+  component: RouteComponent,
 })
-
-function NimiSettingsEntry(): React.ReactElement | null {
-  const navigate = useNavigate()
-  const pathname: string = useRouterState({ select: (state) => state.location.pathname })
-  const dataPage = pathname === '/settings/data'
-  useEffect(() => {
-    if (!dataPage && pathname.startsWith('/settings')) void navigate({ to: '/', replace: true }).then(() => window.dispatchEvent(new Event('chatbox:open-model-config')))
-  }, [dataPage, pathname, navigate])
-  return dataPage ? <div className="h-full overflow-auto"><Outlet /></div> : null
-}
 
 const NESTED_PAGE_TITLES: Record<string, string> = {
   'app-icon': 'App icon',
@@ -261,6 +252,10 @@ export function SettingsRoot() {
     if (result.entry.id) settingsHighlightStore.getState().highlight(result.entry.id)
   }
 
+  if (isNimiManaged && activeKey && !groups.some((group) => group.items.some((item) => item.key === activeKey))) {
+    return <Navigate to="/settings/appearance" replace />
+  }
+
   const itemLabel = (item: SettingsNavItem) => (item.noTranslate ? item.label : t(item.label))
 
   if (isSmallScreen) {
@@ -283,7 +278,7 @@ export function SettingsRoot() {
             </div>
           ) : (
             <>
-              <Link to="/settings/chatbox-ai" className="block no-underline">
+              {!isNimiManaged && <Link to="/settings/chatbox-ai" className="block no-underline">
                 <Flex
                   align="center"
                   gap="sm"
@@ -308,7 +303,7 @@ export function SettingsRoot() {
                   </Flex>
                   <ScalableIcon icon={IconChevronRight} size={20} className="text-chatbox-tint-tertiary" />
                 </Flex>
-              </Link>
+              </Link>}
               {groups
                 .filter((group) => group.items.some((item) => item.key !== 'chatbox-ai'))
                 .map((group) => (

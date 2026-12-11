@@ -1,9 +1,13 @@
+import { getNimiShell } from '@nimiplatform/app-shell'
 import { isNimiManaged } from '@shared/nimi/mode'
 import { getThemeDesign } from '@/hooks/useAppTheme'
 import { navigateToDynamicPath, router } from '@/router'
 
 export function navigateToSettings(path?: string) {
-  if (isNimiManaged) { window.dispatchEvent(new Event('chatbox:open-model-config')); return }
+  if (isNimiManaged && path && /^\/?(?:provider|default-models)(?:\/|$)/.test(path)) {
+    getNimiShell()?.openModelDrawer('main')
+    return
+  }
   if (window.matchMedia(`(max-width:${getThemeDesign('light', 'en').breakpoints?.values?.sm || 640}px)`).matches) {
     navigateToDynamicPath({
       to: `/settings${path ? (path.startsWith('/') ? path : `/${path}`) : ''}`,

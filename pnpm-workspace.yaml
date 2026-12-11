@@ -21,6 +21,26 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - "capacitor-stream-http"
   - "@nimiplatform/nimi-coding@0.7.1"
+  # App Tools 0.16.0-rc.43 requires image 1.16.1 and its platform binaries.
+  - "@nimiplatform/sdk@0.25.0-rc.1"
+  - "@nimiplatform/app-tools@0.16.0-rc.43"
+  - "@nimiplatform/sdk-adapter-vercel-ai@0.9.0-rc.1"
+  - "@nimiplatform/app-shell@0.25.0-rc.1"
+  - "@napi-rs/image-android-arm64@1.16.1"
+  - "@napi-rs/image-darwin-arm64@1.16.1"
+  - "@napi-rs/image-darwin-x64@1.16.1"
+  - "@napi-rs/image-freebsd-x64@1.16.1"
+  - "@napi-rs/image-linux-arm-gnueabihf@1.16.1"
+  - "@napi-rs/image-linux-arm64-gnu@1.16.1"
+  - "@napi-rs/image-linux-arm64-musl@1.16.1"
+  - "@napi-rs/image-linux-x64-gnu@1.16.1"
+  - "@napi-rs/image-linux-x64-musl@1.16.1"
+  - "@napi-rs/image-wasm32-wasi@1.16.1"
+  - "@napi-rs/image-win32-arm64-msvc@1.16.1"
+  - "@napi-rs/image-win32-ia32-msvc@1.16.1"
+  - "@napi-rs/image-win32-x64-msvc@1.16.1"
+  - "@napi-rs/image@1.16.1"
+  - "@napi-rs/wasm-runtime@1.3.0"
 
 # epub falls back to its pure-JavaScript adm-zip implementation when this
 # deprecated native optional dependency is unavailable.
@@ -58,10 +78,6 @@ allowBuilds:
   protobufjs: false
 
 overrides:
-  "@nimiplatform/app-shell": "file:../../.local/nimi-packages/dev-31fa84692/nimiplatform-app-shell-0.24.0-rc.32.tgz"
-  "@nimiplatform/app-tools": "file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-app-tools-0.16.0-rc.37.tgz"
-  "@nimiplatform/sdk": "file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-sdk-0.24.0-rc.20.tgz"
-  "@nimiplatform/sdk-adapter-vercel-ai": "file:../../.local/nimi-packages/dev-5bda8a571/nimiplatform-sdk-adapter-vercel-ai-0.8.0-rc.9.tgz"
   "@tanstack/router-generator": 1.120.15
   "@tanstack/router-plugin": 1.120.15
   "@mastra/libsql": 0.13.2

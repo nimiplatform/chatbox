@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { nimiAppVitePlugin } from '@nimiplatform/app-tools/vite'
 import { defineConfig, loadEnv, mergeConfig, type Plugin } from 'vite'
+import { version } from './package.json'
 import chatbox from './vite.config.web'
 
 const repoRoot = process.cwd()
@@ -25,6 +26,10 @@ function managedDocument(): Plugin {
         // All protected calls use the Nimi Shell bridge or same-origin Web coordination.
         // The managed build has no provider proxy or original Electron Node IPC.
         return html
+          .replace('%VIEWPORT_CONTENT%', 'width=device-width, initial-scale=1')
+          .replace(/<title>.*?<\/title>/, '<title>Chatbox</title>')
+          .replace(/<meta\s+name="description"[^>]*>/, '')
+          .replace(/<!-- standalone analytics -->[\s\S]*?<!-- \/standalone analytics -->/, '')
           .replace(/<script\b[^>]*\bsrc="https:\/\/[^"]+"[^>]*>\s*<\/script>/g, '')
           .replace(
             '<head>',
@@ -50,7 +55,11 @@ export default defineConfig(({ mode }) => {
       managedDocument(),
     ],
     resolve: { dedupe: ['react', 'react-dom', 'react/jsx-runtime'] },
-    define: { __CHATBOX_NIMI__: 'true', 'process.env.CHATBOX_SKIP_GUIDE': JSON.stringify('1') },
+    define: {
+      __CHATBOX_NIMI__: 'true',
+      'process.env.CHATBOX_BUILD_VERSION': JSON.stringify(version),
+      'process.env.CHATBOX_SKIP_GUIDE': JSON.stringify('1'),
+    },
     cacheDir: path.resolve(repoRoot, 'node_modules/.vite-nimi'),
     build: { outDir: rendererOutDir, emptyOutDir: true },
     server: { host: '127.0.0.1', strictPort: true, watch: { ignored: ['**/.nimi/local/**'] } },

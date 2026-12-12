@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import type { CopilotDetail } from '@shared/types'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
@@ -55,6 +56,7 @@ export function useCopilotMemory() {
 export function useRemoteCopilotTags() {
   const language = useLanguage()
   const { data: tags, ...others } = useQuery({
+    enabled: !isNimiManaged,
     queryKey: ['remote-copilot-tags', language],
     queryFn: () => remote.listCopilotTags(language),
     initialData: [],
@@ -75,6 +77,7 @@ export function useRemoteCopilotsByCursor(filters?: RemoteCopilotsByCursorFilter
   const { limit = 12, tag, search } = filters ?? {}
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, ...others } = useInfiniteQuery({
+    enabled: !isNimiManaged,
     queryKey: ['remote-copilots-cursor', language, limit, tag, search],
     queryFn: ({ pageParam }) => remote.listCopilotsByCursor(language, { limit, cursor: pageParam, tag, search }),
     getNextPageParam: (lastPage) => lastPage.next_cursor,

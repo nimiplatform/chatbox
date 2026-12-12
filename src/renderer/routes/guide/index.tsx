@@ -3,6 +3,7 @@
  * A conversational onboarding experience for new users
  */
 
+import { isNimiManaged } from '@shared/nimi/mode'
 import {
   ActionIcon,
   Box,
@@ -28,7 +29,7 @@ import {
   IconRefresh,
   IconUserCheck,
 } from '@tabler/icons-react'
-import { createFileRoute, useBlocker } from '@tanstack/react-router'
+import { createFileRoute, redirect, useBlocker } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScalableIcon } from '@/components/common/ScalableIcon'
@@ -44,6 +45,9 @@ import { GuideMessage } from './-components/GuideMessage'
 import { useGuideSession } from './-hooks/useGuideSession'
 
 export const Route = createFileRoute('/guide/')({
+  beforeLoad: () => {
+    if (isNimiManaged) throw redirect({ to: '/about', replace: true })
+  },
   component: GuidePage,
 })
 

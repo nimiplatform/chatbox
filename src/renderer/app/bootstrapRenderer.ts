@@ -70,13 +70,15 @@ export async function initializeRenderer(): Promise<void> {
     migrationError = error
   }
 
-  // Migrate persisted consent before any settings-backed telemetry initializes.
-  await initSentry()
-  void initGoogleAnalyticsTracking()
-  void initPlausibleTracking((onResolved) => {
-    router.subscribe('onResolved', ({ hrefChanged }) => onResolved(hrefChanged))
-  })
-  void initJkTracking()
+  if (!isNimiManaged) {
+    // Migrate persisted consent before any settings-backed telemetry initializes.
+    await initSentry()
+    void initGoogleAnalyticsTracking()
+    void initPlausibleTracking((onResolved) => {
+      router.subscribe('onResolved', ({ hrefChanged }) => onResolved(hrefChanged))
+    })
+    void initJkTracking()
+  }
 
   if (migrationError !== undefined) {
     const migrationErrorContext = getMigrationErrorContext(migrationError)
@@ -90,7 +92,7 @@ export async function initializeRenderer(): Promise<void> {
   }
 
   // Preserve the non-blocking timing of MCP startup.
-  void import('@/setup/mcp_bootstrap')
+  if (!isNimiManaged) void import('@/setup/mcp_bootstrap')
 }
 
 /** Hydrates the application graph and registers post-migration host bindings before React renders. */
@@ -104,7 +106,7 @@ export async function bootstrapRenderer(application: RendererApplication): Promi
   ])
 
   void i18n.changeLanguage(settings.language)
-  initLoginLicenseStateReconciliation()
+  if (!isNimiManaged) initLoginLicenseStateReconciliation()
 
   const startMigration = () =>
     startSessionMigrationTrickle({

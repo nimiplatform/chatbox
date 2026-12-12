@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import * as Sentry from '@sentry/react'
 import { createSentryEventProcessor } from '@shared/utils/sentry_policy'
 import { initSettingsStore, settingsStore } from '@/stores/settingsStore'
@@ -58,6 +59,7 @@ async function initializeSentry(): Promise<boolean> {
 }
 
 export function initSentry(): Promise<boolean> {
+  if (isNimiManaged) return Promise.resolve(false)
   sentryInitPromise ??= initializeSentry()
   return sentryInitPromise
 }

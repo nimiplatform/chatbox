@@ -1,9 +1,10 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { compareVersions } from 'compare-versions'
 import dayjs from 'dayjs'
 import { useAtomValue } from 'jotai'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { remoteConfigAtom } from '@/stores/atoms'
-import { CHATBOX_BUILD_CHANNEL, CHATBOX_BUILD_PLATFORM } from '@/variables'
+import { CHATBOX_BUILD_CHANNEL, CHATBOX_BUILD_PLATFORM, CHATBOX_BUILD_VERSION } from '@/variables'
 import * as remote from '../packages/remote'
 import platform from '../platform'
 
@@ -30,7 +31,7 @@ export function isFirstDay(): boolean {
 
 export default function useVersion() {
   const remoteConfig = useAtomValue(remoteConfigAtom)
-  const [version, _setVersion] = useState('')
+  const [version, _setVersion] = useState(isNimiManaged ? CHATBOX_BUILD_VERSION : '')
   const [needCheckUpdate, setNeedCheckUpdate] = useState(false)
   const isStoreReviewPlatform =
     CHATBOX_BUILD_PLATFORM === 'ios' ||
@@ -46,6 +47,7 @@ export default function useVersion() {
   )
   const updateCheckTimer = useRef<NodeJS.Timeout>()
   useEffect(() => {
+    if (isNimiManaged) return
     const handler = async () => {
       const config = await platform.getConfig()
       const settings = await platform.getSettings()

@@ -139,6 +139,16 @@ function SettingsModalErrorFallback({ retry }: { error: Error; retry: () => void
   )
 }
 
+function ChatboxOnlineServices() {
+  premiumActions.useAutoValidate()
+  return (
+    <>
+      <RemoteDialogWindow />
+      <ClientNotificationWindow />
+    </>
+  )
+}
+
 function Root() {
   useScreenChange()
   const { t } = useTranslation()
@@ -431,10 +441,7 @@ function Root() {
       {/* <OpenAttachLinkDialog /> */}
       {/* 图片预览 */}
       <PictureDialog />
-      {/* 似乎是从后端拉一个弹窗的配置 */}
-      <RemoteDialogWindow />
-      {/* 一次性客户端通知，与现有远程弹窗和更新提示保持独立 */}
-      <ClientNotificationWindow />
+      {!isNimiManaged && <ChatboxOnlineServices />}
       {/* IndexedDB schema 与当前版本不匹配时的升级/刷新引导 */}
       <DbSchemaGuardDialog />
       <BackupTaskOverlay />
@@ -455,7 +462,6 @@ function Root() {
 export const Route = createRootRoute({
   component: () => {
     useI18nEffect()
-    premiumActions.useAutoValidate() // 每次启动都执行 license 检查，防止用户在lemonsqueezy管理页面中取消了当前设备的激活
     useSystemLanguageWhenInit()
     useShortcut()
     const theme = useAppTheme()

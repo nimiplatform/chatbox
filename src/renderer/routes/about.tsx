@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import {
   Anchor,
   Box,
@@ -137,6 +138,7 @@ function RouteComponent() {
  * Mobile: "New version available" hint linking to app store.
  */
 export function UpdateSection({ language, needCheckUpdate }: { language: string; needCheckUpdate: boolean }) {
+  if (isNimiManaged) return null
   const isDesktop = platform.type === 'desktop'
 
   if (isDesktop) {

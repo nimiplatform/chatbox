@@ -23,14 +23,8 @@ function Copilots() {
   const showCopilotsInNewSession = useUIStore((s) => s.showCopilotsInNewSession)
   const setShowCopilotsInNewSession = useUIStore((s) => s.setShowCopilotsInNewSession)
 
-  const myCopilotsSorted = [
-    ...store.copilots.filter((item) => item.starred),
-    ...store.copilots.filter((item) => !item.starred),
-  ]
-
-  const myCopilotsList = myCopilotsSorted.slice(0, MAX_ITEMS_PER_SECTION)
-
-  const showMyCopilotsSeeAll = myCopilotsSorted.length > 0
+  const myCopilotsList = store.copilots.slice(0, MAX_ITEMS_PER_SECTION)
+  const showMyCopilotsSeeAll = store.copilots.length > 0
   const showRemoteCopilotsSeeAll = remoteCopilots.length > 0
 
   const handleCreateCopilot = () => {

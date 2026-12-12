@@ -1,3 +1,4 @@
+import { isNimiManaged } from '@shared/nimi/mode'
 import { Button, Flex, Grid, Stack, Text } from '@mantine/core'
 import { createFileRoute } from '@tanstack/react-router'
 import { zodValidator } from '@tanstack/zod-adapter'
@@ -62,49 +63,58 @@ function CopilotSearch() {
         </Stack>
       )}
 
-      <Stack gap="md">
-        <Text>{t('Chatbox Featured')}</Text>
+      {isNimiManaged ? (
+        filteredMyCopilots.length === 0 &&
+        normalizedTerm && (
+          <Text c="dimmed" size="sm" ta="center">
+            {t('No copilots matched your search.')}
+          </Text>
+        )
+      ) : (
+        <Stack gap="md">
+          <Text>{t('Chatbox Featured')}</Text>
 
-        {isLoading && (
-          <div className="py-12 text-center">
-            <Text c="dimmed" size="sm">
-              {t('Loading...')}
-            </Text>
-          </div>
-        )}
+          {isLoading && (
+            <div className="py-12 text-center">
+              <Text c="dimmed" size="sm">
+                {t('Loading...')}
+              </Text>
+            </div>
+          )}
 
-        {!isLoading && normalizedTerm && remoteCopilots.length === 0 && (
-          <div className="py-12 text-center">
-            <Text c="dimmed" size="sm">
-              {t('No copilots matched your search.')}
-            </Text>
-          </div>
-        )}
+          {!isLoading && normalizedTerm && remoteCopilots.length === 0 && (
+            <div className="py-12 text-center">
+              <Text c="dimmed" size="sm">
+                {t('No copilots matched your search.')}
+              </Text>
+            </div>
+          )}
 
-        {!isLoading && remoteCopilots.length > 0 && (
-          <Grid gutter="xs" align="stretch">
-            {remoteCopilots.map((copilot) => (
-              <Grid.Col span={{ base: 12, md: 6, lg: 4, xl: 3 }} key={copilot.id}>
-                <CopilotItem copilot={copilot} type="remote" highlightTerm={term} />
-              </Grid.Col>
-            ))}
-          </Grid>
-        )}
+          {!isLoading && remoteCopilots.length > 0 && (
+            <Grid gutter="xs" align="stretch">
+              {remoteCopilots.map((copilot) => (
+                <Grid.Col span={{ base: 12, md: 6, lg: 4, xl: 3 }} key={copilot.id}>
+                  <CopilotItem copilot={copilot} type="remote" highlightTerm={term} />
+                </Grid.Col>
+              ))}
+            </Grid>
+          )}
 
-        {hasNextPage && (
-          <Flex justify="center" className="pt-sm">
-            <Button
-              variant="outline"
-              color="chatbox-brand"
-              size="sm"
-              onClick={() => fetchNextPage()}
-              loading={isFetchingNextPage}
-            >
-              {t('Load More')}
-            </Button>
-          </Flex>
-        )}
-      </Stack>
+          {hasNextPage && (
+            <Flex justify="center" className="pt-sm">
+              <Button
+                variant="outline"
+                color="chatbox-brand"
+                size="sm"
+                onClick={() => fetchNextPage()}
+                loading={isFetchingNextPage}
+              >
+                {t('Load More')}
+              </Button>
+            </Flex>
+          )}
+        </Stack>
+      )}
     </Stack>
   )
 }

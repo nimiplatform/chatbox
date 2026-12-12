@@ -1,4 +1,10 @@
 {
+  "Work Mode needs the standalone app. Your conversation stays here.": "Arbetsläget kräver den fristående appen. Konversationen finns kvar här.",
+  "Start a regular chat": "Starta en vanlig chatt",
+  "This conversation used a different model connection.": "Den här konversationen använde en annan modellanslutning.",
+  "Use my Nimi model": "Använd modellen jag valde i Nimi",
+  "Web or knowledge base search is enabled but unavailable here.": "Sökning på webben eller i kunskapsbasen är aktiverad men inte tillgänglig här.",
+  "Continue without search": "Fortsätt utan sökning",
   "An attachment could not be imported.": "En bilaga kunde inte importeras.",
   "Attachment unavailable: {{name}}": "Bilagan är inte tillgänglig: {{name}}",
   "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?": "Allt är klart! Vill du ta med dina DeepSeek-chattar?",

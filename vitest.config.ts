@@ -51,7 +51,7 @@ export default defineConfig(({ mode }) => {
         '.erb/**',
         ...(isModelProviderRun ? [] : ['test/integration/model-provider/**']),
       ],
-      setupFiles: [],
+      globalSetup: ['./vitest.global-setup.ts'],
       testTimeout: 10000,
       hookTimeout: 10000,
       // Suppress console output in tests

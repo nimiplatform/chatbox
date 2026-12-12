@@ -1,4 +1,10 @@
 {
+  "Work Mode needs the standalone app. Your conversation stays here.": "Для рабочего режима нужно отдельное приложение. Этот диалог останется здесь.",
+  "Start a regular chat": "Начать обычный чат",
+  "This conversation used a different model connection.": "В этом диалоге использовалось другое подключение к модели.",
+  "Use my Nimi model": "Использовать выбранную в Nimi модель",
+  "Web or knowledge base search is enabled but unavailable here.": "Включён поиск в интернете или по базе знаний, но здесь он недоступен.",
+  "Continue without search": "Продолжить без поиска",
   "An attachment could not be imported.": "Не удалось импортировать вложение.",
   "Attachment unavailable: {{name}}": "Вложение недоступно: {{name}}",
   "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?": "Всё готово! Хотите перенести свои чаты DeepSeek?",

@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ spawn: vi.fn(), kill: vi.fn(), capture: vi.fn() }))
 vi.mock('node:child_process', () => ({ spawn: mocks.spawn }))
+// The child is a stream fixture. Shell discovery has its own platform tests.
+vi.mock('../windows-powershell', () => ({
+  resolveWindowsPowerShell: () => ({ kind: 'pwsh', cmd: 'pwsh.exe', args: [] }),
+}))
 vi.mock('../process-tree', () => ({ killProcessTree: mocks.kill }))
 vi.mock('../command-output-capture', () => ({
   COMMAND_OUTPUT_CAPTURE_FAILED_MESSAGE: 'capture failed',

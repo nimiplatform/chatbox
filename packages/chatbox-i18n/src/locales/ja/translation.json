@@ -1,4 +1,10 @@
 {
+  "Work Mode needs the standalone app. Your conversation stays here.": "作業モードには単体版アプリが必要です。この会話はここに残ります。",
+  "Start a regular chat": "通常のチャットを開始",
+  "This conversation used a different model connection.": "この会話では別の接続先のモデルを使っていました。",
+  "Use my Nimi model": "Nimi で選んだモデルを使う",
+  "Web or knowledge base search is enabled but unavailable here.": "ウェブ検索またはナレッジベース検索が有効ですが、ここでは利用できません。",
+  "Continue without search": "検索せずに続ける",
   "An attachment could not be imported.": "添付ファイルをインポートできませんでした。",
   "Attachment unavailable: {{name}}": "添付ファイルを利用できません：{{name}}",
   "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?": "準備が整いました！DeepSeek のチャットも移行しますか？",

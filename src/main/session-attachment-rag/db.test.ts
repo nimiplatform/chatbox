@@ -1,13 +1,8 @@
-import fs from 'node:fs'
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import { mkdtempSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, inject, test, vi } from 'vitest'
 
-const { testDir } = vi.hoisted(() => {
-  const os = require('node:os') as typeof import('node:os')
-  const path = require('node:path') as typeof import('node:path')
-  return {
-    testDir: path.join(os.tmpdir(), `chatbox-session-rag-db-test-${process.pid}-${Date.now()}`),
-  }
-})
+const testDir = mkdtempSync(join(inject('attachmentDatabases'), 'db-'))
 
 vi.mock('electron', () => ({
   app: {
@@ -35,14 +30,12 @@ vi.mock('../util', () => ({
 let ragDb: typeof import('./db')
 
 beforeAll(async () => {
-  fs.mkdirSync(testDir, { recursive: true })
   ragDb = await import('./db')
   await ragDb.initializeDatabase()
 })
 
 afterAll(() => {
   ragDb.getDatabase().close()
-  fs.rmSync(testDir, { recursive: true, force: true })
 })
 
 describe('session attachment retry', () => {

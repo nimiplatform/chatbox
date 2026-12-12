@@ -1,4 +1,10 @@
 {
+  "Work Mode needs the standalone app. Your conversation stays here.": "Çalışma modu için bağımsız uygulama gerekir. Bu konuşma burada kalır.",
+  "Start a regular chat": "Normal sohbet başlat",
+  "This conversation used a different model connection.": "Bu konuşmada farklı bir model bağlantısı kullanılıyordu.",
+  "Use my Nimi model": "Nimi’de seçtiğim modeli kullan",
+  "Web or knowledge base search is enabled but unavailable here.": "Web veya bilgi tabanı araması açık ancak burada kullanılamıyor.",
+  "Continue without search": "Arama yapmadan devam et",
   "An attachment could not be imported.": "Bir ek içe aktarılamadı.",
   "Attachment unavailable: {{name}}": "Ek kullanılamıyor: {{name}}",
   "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?": "Her şey hazır! DeepSeek sohbetlerinizi taşımak ister misiniz?",

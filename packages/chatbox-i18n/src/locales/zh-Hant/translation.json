@@ -1,4 +1,10 @@
 {
+  "Work Mode needs the standalone app. Your conversation stays here.": "工作模式需要獨立版應用程式。這段對話會保留在這裡。",
+  "Start a regular chat": "開始一般聊天",
+  "This conversation used a different model connection.": "這段對話先前使用其他模型連線。",
+  "Use my Nimi model": "改用我選擇的 Nimi 模型",
+  "Web or knowledge base search is enabled but unavailable here.": "這段對話已啟用網路搜尋或知識庫搜尋，目前版本無法使用。",
+  "Continue without search": "關閉搜尋並繼續",
   "An attachment could not be imported.": "某個附件無法匯入。",
   "Attachment unavailable: {{name}}": "附件無法使用：{{name}}",
   "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?": "太棒了，一切準備就緒！\n\n要將 DeepSeek 的聊天記錄一起帶過來嗎？",

@@ -37,7 +37,10 @@ describe('createCommandOutputCapture', () => {
       capture.append('stdout', stdout)
       capture.append('stderr', stderr)
       await expect(capture.finish()).resolves.toBe(outputPath)
-      expect(statSync(outputPath).mode & 0o777).toBe(0o600)
+      // Windows reports writable files without POSIX owner/group bits.
+      const reference = path.join(root, 'reference')
+      writeFileSync(reference, '', { mode: 0o600 })
+      expect(statSync(outputPath).mode).toBe(statSync(reference).mode)
       const stored = readFileSync(outputPath)
       expect(stored.includes(stdout)).toBe(true)
       expect(stored.includes(stderr)).toBe(true)

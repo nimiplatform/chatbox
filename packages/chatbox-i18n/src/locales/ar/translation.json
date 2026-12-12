@@ -1,4 +1,10 @@
 {
+  "Work Mode needs the standalone app. Your conversation stays here.": "يتطلب وضع العمل التطبيق المستقل. ستبقى هذه المحادثة هنا.",
+  "Start a regular chat": "بدء محادثة عادية",
+  "This conversation used a different model connection.": "استخدمت هذه المحادثة اتصالًا آخر بالنموذج.",
+  "Use my Nimi model": "استخدام النموذج الذي اخترته في Nimi",
+  "Web or knowledge base search is enabled but unavailable here.": "البحث في الويب أو في قاعدة المعرفة مفعّل، لكنه غير متاح هنا.",
+  "Continue without search": "المتابعة دون بحث",
   "An attachment could not be imported.": "تعذر استيراد مرفق.",
   "Attachment unavailable: {{name}}": "المرفق غير متاح: {{name}}",
   "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?": "كل شيء جاهز! هل تريد نقل محادثات DeepSeek؟",

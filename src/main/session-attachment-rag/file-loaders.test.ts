@@ -1,14 +1,9 @@
-import fs from 'node:fs'
-import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
+import { mkdtempSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, inject, test, vi } from 'vitest'
 
-const { embedManyMock, testDir } = vi.hoisted(() => {
-  const os = require('node:os') as typeof import('node:os')
-  const path = require('node:path') as typeof import('node:path')
-  return {
-    embedManyMock: vi.fn(),
-    testDir: path.join(os.tmpdir(), `chatbox-session-rag-worker-test-${process.pid}-${Date.now()}`),
-  }
-})
+const testDir = mkdtempSync(join(inject('attachmentDatabases'), 'loader-'))
+const embedManyMock = vi.hoisted(() => vi.fn())
 
 vi.mock('ai', async (importOriginal) => ({
   ...(await importOriginal<typeof import('ai')>()),
@@ -51,7 +46,6 @@ let ragDb: typeof import('./db')
 let worker: typeof import('./file-loaders')
 
 beforeAll(async () => {
-  fs.mkdirSync(testDir, { recursive: true })
   ragDb = await import('./db')
   worker = await import('./file-loaders')
   await ragDb.initializeDatabase()
@@ -59,7 +53,6 @@ beforeAll(async () => {
 
 afterAll(() => {
   ragDb?.getDatabase().close()
-  fs.rmSync(testDir, { recursive: true, force: true })
 })
 
 describe('session attachment indexing worker', () => {

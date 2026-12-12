@@ -1,4 +1,10 @@
 {
+  "Work Mode needs the standalone app. Your conversation stays here.": "작업 모드에는 독립 실행형 앱이 필요합니다. 이 대화는 여기에 남아 있습니다.",
+  "Start a regular chat": "일반 채팅 시작",
+  "This conversation used a different model connection.": "이 대화에서는 다른 모델 연결을 사용했습니다.",
+  "Use my Nimi model": "Nimi에서 선택한 모델 사용",
+  "Web or knowledge base search is enabled but unavailable here.": "웹 또는 지식 베이스 검색이 켜져 있지만 여기서는 사용할 수 없습니다.",
+  "Continue without search": "검색 없이 계속",
   "An attachment could not be imported.": "첨부 파일을 가져오지 못했습니다.",
   "Attachment unavailable: {{name}}": "첨부 파일을 사용할 수 없음: {{name}}",
   "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?": "모든 준비가 끝났습니다! DeepSeek 대화를 가져오시겠어요?",

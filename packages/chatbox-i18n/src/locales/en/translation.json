@@ -1,4 +1,10 @@
 {
+  "Work Mode needs the standalone app. Your conversation stays here.": "Work Mode needs the standalone app. Your conversation stays here.",
+  "Start a regular chat": "Start a regular chat",
+  "This conversation used a different model connection.": "This conversation used a different model connection.",
+  "Use my Nimi model": "Use my Nimi model",
+  "Web or knowledge base search is enabled but unavailable here.": "Web or knowledge base search is enabled but unavailable here.",
+  "Continue without search": "Continue without search",
   "An attachment could not be imported.": "An attachment could not be imported.",
   "Attachment unavailable: {{name}}": "Attachment unavailable: {{name}}",
   "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?": "Awesome, everything is ready! Would you like to bring your DeepSeek chats with you?",

@@ -86,7 +86,7 @@ import platform from '@/platform'
 import { StorageKeyGenerator } from '@/storage/StoreStorage'
 import * as atoms from '@/stores/atoms'
 import { resolveWebBrowsingMode } from '@/stores/session'
-import { useSessionAgentMode } from '@/stores/session/agent-mode'
+import { setSessionAgentMode, useSessionAgentMode } from '@/stores/session/agent-mode'
 import { useSessionSettings } from '@/stores/session/session-settings'
 import { settingsStore, useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
@@ -122,7 +122,7 @@ import { CompressionModal } from '../common/CompressionModal'
 import { ScalableIcon } from '../common/ScalableIcon'
 import Disclaimer from '../Disclaimer'
 import { ModelProviderIcon } from '../icons/ModelProviderIcon'
-import { isNimiManaged } from '@shared/nimi/mode'
+import { chatSetupNeeded, isNimiManaged, nimiChatSettings } from '@shared/nimi/mode'
 import { isNimiChatConnected } from '@shared/nimi/model'
 import ModelSelectorV2 from '../ModelSelectorV2'
 import AgentModeButton from './AgentModeButton'
@@ -472,6 +472,9 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     // Agent mode value for conditional toolbar rendering
     const agentModeEntry = useSessionAgentMode(currentSessionId || 'new')
+    const chatSetup = isNimiManaged
+      ? chatSetupNeeded(model, agentModeEntry.value === 'on', Boolean(knowledgeBase || webBrowsingMode))
+      : null
     const sessionMode = resolveSessionMode(agentModeEntry.value)
     // Chat mode has no message queue (mode policy): streaming keeps the Stop
     // control and submits are blocked with the standard generating notice.
@@ -801,7 +804,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
       canQueueDraft: !submitBlocked && currentQueueLength < MAX_QUEUED_MESSAGES,
       queueEnabled,
       sessionType,
-      hasModel: Boolean(model),
+      hasModel: Boolean(model) && !chatSetup,
     })
     const showingStopControl = submitControl === 'stop'
     const submitControlLabel =
@@ -929,10 +932,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
         toastActions.add(navigator.language.startsWith('zh') ? '请重新连接 Nimi，再发送这份草稿。' : 'Reconnect to Nimi to send this draft.')
         return
       }
-      if (isNimiManaged && (isAgentModeActive || knowledgeBase || webBrowsingMode)) {
-        toastActions.add(navigator.language.startsWith('zh') ? '请关闭工作模式、知识库和联网搜索，再发送消息。' : 'Turn off Work Mode, knowledge base and web search to send this message.')
-        return
-      }
+      if (chatSetup) return
       const submitAction = getSubmitAction({
         generating,
         compactionBlocking,
@@ -948,7 +948,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
           hasBlockedSessionRagFiles ||
           stopGenerationStatus !== 'idle',
         queueEnabled,
-        hasModel: Boolean(model),
+        hasModel: Boolean(model) && !chatSetup,
       })
       if (submitAction === 'block' || (submitAction !== 'send' && !currentSessionId)) {
         // Compaction and approval blocks keep the standard notice. A generating
@@ -1693,9 +1693,42 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                 document.body
               )}
 
+            {chatSetup && (
+              <Flex role="status" align="center" justify="space-between" wrap="wrap" gap="xs">
+                {chatSetup === 'work' ? (
+                  <>
+                    <Text size="sm">{t('Work Mode needs the standalone app. Your conversation stays here.')}</Text>
+                    <Button size="compact-sm" variant="light" onClick={async () => {
+                      await setSessionAgentMode('new', 'off')
+                      if (!isNewSession) void navigate({ to: '/' })
+                    }}>
+                      {t('Start a regular chat')}
+                    </Button>
+                  </>
+                ) : chatSetup === 'model' ? (
+                  <>
+                    <Text size="sm">{t('This conversation used a different model connection.')}</Text>
+                    <Button size="compact-sm" variant="light"
+                      onClick={() => void handleSelectModel(nimiChatSettings.provider, nimiChatSettings.modelId)}>
+                      {t('Use my Nimi model')}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Text size="sm">{t('Web or knowledge base search is enabled but unavailable here.')}</Text>
+                    <Button size="compact-sm" variant="light" onClick={() => {
+                      if (knowledgeBase) setKnowledgeBase(undefined)
+                      if (webBrowsingMode) setWebBrowsingMode(false)
+                    }}>
+                      {t('Continue without search')}
+                    </Button>
+                  </>
+                )}
+              </Flex>
+            )}
             {/* Work Mode status row: approval policy + working directories, always visible
                 above the input with their own in-place menus (mirrors the mode panel). */}
-            {platform.isDesktopLike && agentModeUIState.isActive && (
+            {!isNimiManaged && platform.isDesktopLike && agentModeUIState.isActive && (
               <WorkModeStatusRow
                 sessionId={currentSessionId || 'new'}
                 providerId={model?.provider}

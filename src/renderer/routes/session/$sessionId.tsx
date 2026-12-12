@@ -137,7 +137,7 @@ function RouteComponent() {
     [currentSession, welcomeCardMode]
   )
   const currentSessionWithDefaultModel = useMemo(() => {
-    if (!currentSession || !builtInTemplateSessionIds.has(currentSession.id)) {
+    if (isNimiManaged || !currentSession || !builtInTemplateSessionIds.has(currentSession.id)) {
       return currentSession
     }
     return applyChatboxLicenseDefaultModelToSession(currentSession, {

@@ -4,7 +4,7 @@ Start a conversation or search for a previous one in the sidebar. Use the Nimi b
 
 For a new picture, choose **Create Image** and describe what you want. You can include a reference picture. Select an image model with the Nimi button. Open the gallery to revisit the result.
 
-**Settings** includes chat, appearance, context, keyboard shortcuts and **Data & Backup**. To bring in conversations from a previous installation, import a Chatbox backup that you own.
+**Settings** includes chat, appearance, context, keyboard shortcuts and **Data & Backup**. To bring in conversations from a previous installation, import a Chatbox backup that you own. If a conversation used another connection, choose **Use my Nimi model** before sending a new message. You can review your draft first.
 
 Documents are parsed locally. A scanned PDF needs a text layer. Messages, extracted text and images you submit go to the model you choose. Cloud services may charge for requests. Conversations, settings and attachments are saved in private app storage for your signed-in account. Drafts and layout preferences can stay on this device. Sign out to close the workspace.
 

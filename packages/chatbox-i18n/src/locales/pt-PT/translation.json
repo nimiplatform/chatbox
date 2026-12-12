@@ -1,4 +1,6 @@
 {
+  "Choose a chat model that accepts images. Your draft is saved.": "Escolha um modelo de conversa que aceite imagens. O rascunho foi guardado.",
+  "Reconnect to Nimi to send this draft.": "Volte a ligar-se ao Nimi para enviar este rascunho.",
   "Work Mode needs the standalone app. Your conversation stays here.": "O modo de trabalho requer a aplicação autónoma. Esta conversa fica guardada aqui.",
   "Start a regular chat": "Iniciar uma conversa normal",
   "This conversation used a different model connection.": "Esta conversa utilizava outra ligação a um modelo.",

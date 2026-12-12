@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { newConfigs, settings } from '../defaults'
 import { getModel } from '../providers'
 import type { ModelDependencies } from '../types/adapters'
-import { getNimiChatScope, NIMI_CHAT_SLOT_ID, NimiChatModel, setNimiChatScope } from './model'
+import { checkNimiChatInput, getNimiChatScope, NIMI_CHAT_SLOT_ID, NimiChatModel, setNimiChatScope } from './model'
 
 const adapterMocks = vi.hoisted(() => ({
   createNimiLocalAppVercelLanguageModel: vi.fn(),
@@ -65,6 +65,34 @@ describe('managed Chatbox model routing', () => {
     })
   })
 
+  it.each([
+    { kind: 'local', features: ['input.image'], expected: null },
+    { kind: 'external', features: [], expected: 'image' },
+    { kind: 'cloud', features: ['input.image'], expected: null },
+  ])('checks the selected $kind route before sending a picture', async ({ kind, features, expected }) => {
+    const resource =
+      kind === 'local'
+        ? { oneofKind: 'local', local: { configuredFeatures: features } }
+        : { oneofKind: kind, [kind]: { target: { supportedFeatures: features } } }
+    const get = vi.fn().mockResolvedValue({
+      effectiveSelections: [{ capabilityContract: 'text.generate', state: 'ready', resource }],
+    })
+    setNimiChatScope({ signal: new AbortController().signal, client: { aiConfig: { get } } } as unknown as NimiAppScope)
+    expect(await checkNimiChatInput(true)).toBe(expected)
+    expect(get).toHaveBeenCalledWith({ slotId: 'main' })
+    expect(await checkNimiChatInput(false)).toBeNull()
+  })
+
+  it('keeps a draft when no model is ready or the account changes during selection', async () => {
+    const get = vi.fn().mockResolvedValue({ effectiveSelections: [] })
+    setNimiChatScope({ signal: new AbortController().signal, client: { aiConfig: { get } } } as unknown as NimiAppScope)
+    expect(await checkNimiChatInput(false)).toBe('model')
+    get.mockResolvedValueOnce({ effectiveSelections: [{ capabilityContract: 'text.generate', state: 'ready' }] })
+    const pending = checkNimiChatInput(false)
+    setNimiChatScope(null)
+    expect(await pending).toBe('connection')
+  })
+
   it('never sends picture requests to a fallback provider', async () => {
     const model = new NimiChatModel(deps)
     await expect(model.paint({ prompt: 'A leaf', num: 1 })).rejects.toThrow(/Connect/)
@@ -80,23 +108,43 @@ describe('managed Chatbox model routing', () => {
       submit,
       subscribe: async () => ({
         cancel,
-        async *[Symbol.asyncIterator]() { yield { job: { status: 'completed' } } },
+        async *[Symbol.asyncIterator]() {
+          yield { job: { status: 'completed' } }
+        },
       }),
       get: vi.fn(async () => ({
-        job: { status: 'completed', artifacts: [{ artifactId: 'result', bytes: new Uint8Array(), mimeType: 'image/png' }] },
+        job: {
+          status: 'completed',
+          artifacts: [{ artifactId: 'result', bytes: new Uint8Array(), mimeType: 'image/png' }],
+        },
       })),
     }
     const signal = new AbortController().signal
-    setNimiChatScope({ client: { ai: { artifacts: { uploadStream, read }, scenarioJobs } }, signal } as unknown as NimiAppScope)
+    setNimiChatScope({
+      client: { ai: { artifacts: { uploadStream, read }, scenarioJobs } },
+      signal,
+    } as unknown as NimiAppScope)
     const save = vi.fn()
-    const result = await new NimiChatModel(deps).paint({
-      prompt: 'A leaf', num: 1, aspectRatio: '3:2', images: [{ imageUrl: 'data:image/png;base64,AQID' }],
-    }, undefined, save)
+    const result = await new NimiChatModel(deps).paint(
+      {
+        prompt: 'A leaf',
+        num: 1,
+        aspectRatio: '3:2',
+        images: [{ imageUrl: 'data:image/png;base64,AQID' }],
+      },
+      undefined,
+      save
+    )
     expect(uploadStream).toHaveBeenCalledWith({ body: new Uint8Array([1, 2, 3]), mimeType: 'image/png', signal })
-    expect(submit).toHaveBeenCalledWith(expect.objectContaining({
-      type: 'image-generate', aspectRatio: '3:2', n: 1,
-      inputs: [{ role: 'reference', ref: { artifactId: 'ref' }, mediaKind: 'image' }],
-    }), { selection: { slotId: 'image' } })
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'image-generate',
+        aspectRatio: '3:2',
+        n: 1,
+        inputs: [{ role: 'reference', ref: { artifactId: 'ref' }, mediaKind: 'image' }],
+      }),
+      { selection: { slotId: 'image' } }
+    )
     expect(read).toHaveBeenCalledWith('result')
     expect(cancel).toHaveBeenCalledOnce()
     expect(result).toEqual(['data:image/png;base64,CQg='])
@@ -111,7 +159,8 @@ describe('managed Chatbox model routing', () => {
       return { job: { jobId: 'img', status: 'queued' } }
     })
     setNimiChatScope({
-      client: { ai: { scenarioJobs: { submit, cancel } } }, signal: controller.signal,
+      client: { ai: { scenarioJobs: { submit, cancel } } },
+      signal: controller.signal,
     } as unknown as NimiAppScope)
     const save = vi.fn()
     await expect(new NimiChatModel(deps).paint({ prompt: 'A leaf', num: 1 }, undefined, save)).rejects.toThrow()

@@ -123,7 +123,8 @@ import { ScalableIcon } from '../common/ScalableIcon'
 import Disclaimer from '../Disclaimer'
 import { ModelProviderIcon } from '../icons/ModelProviderIcon'
 import { chatSetupNeeded, isNimiManaged, nimiChatSettings } from '@shared/nimi/mode'
-import { isNimiChatConnected } from '@shared/nimi/model'
+import { getNimiShell } from '@nimiplatform/app-shell'
+import { checkNimiChatInput, isNimiChatConnected, NIMI_CHAT_SLOT_ID } from '@shared/nimi/model'
 import ModelSelectorV2 from '../ModelSelectorV2'
 import AgentModeButton from './AgentModeButton'
 import { FileMiniCard, getParserTypeLabel, ImageMiniCard } from './Attachments'
@@ -502,6 +503,13 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     const [isSubmitting, setIsSubmitting] = useState(false)
     const activeSubmitRef = useRef<{ token: symbol; startedWhileGenerating: boolean } | null>(null)
+    useEffect(() => {
+      if (!isNimiManaged) return
+      setIsSubmitting(false)
+      return () => {
+        activeSubmitRef.current = null
+      }
+    }, [currentSessionId])
     const [unreadyAttachmentSubmitPrompt, setUnreadyAttachmentSubmitPrompt] = useState<{
       opened: boolean
       count: number
@@ -929,7 +937,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     const handleSubmit = async (needGenerating = true, options: SubmitOptions = {}) => {
       if (isNimiManaged && !isNimiChatConnected()) {
-        toastActions.add(navigator.language.startsWith('zh') ? '请重新连接 Nimi，再发送这份草稿。' : 'Reconnect to Nimi to send this draft.')
+        toastActions.add(t('Reconnect to Nimi to send this draft.'))
         return
       }
       if (chatSetup) return
@@ -977,6 +985,31 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
       setIsSubmitting(true)
       try {
+        if (isNimiManaged && needGenerating) {
+          const text = latestInputRef.current
+          const issue = await checkNimiChatInput(pictureKeys.length > 0)
+          // An edit or session switch during the check is a new draft.
+          if (
+            activeSubmitRef.current?.token !== submitAttempt ||
+            text !== latestInputRef.current ||
+            preConstructedMessage !== preConstructedMessageRef.current
+          )
+            return
+          if (issue) {
+            if (issue === 'connection') {
+              toastActions.add(t('Reconnect to Nimi to send this draft.'))
+            } else {
+              flushPreConstructedMessage()
+              toastActions.add(
+                issue === 'image'
+                  ? t('Choose a chat model that accepts images. Your draft is saved.')
+                  : t('Please select a model')
+              )
+              getNimiShell()?.openModelDrawer(NIMI_CHAT_SLOT_ID)
+            }
+            return
+          }
+        }
         let preprocessedFilesForSubmit = preConstructedMessage.preprocessedFiles
         const submitSessionAttachmentIds = Array.from(
           new Set(
@@ -1547,7 +1580,9 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
       // In agent mode, accept all file types; otherwise restrict to supported formats
       accept: isNimiManaged
         ? { 'image/*': ['.jpg', '.jpeg', '.png'], 'text/plain': textExts, 'application/pdf': pdfExts }
-        : isAgentModeActive ? undefined : getFileAcceptConfig(),
+        : isAgentModeActive
+          ? undefined
+          : getFileAcceptConfig(),
       noClick: true,
       noKeyboard: true,
     })
@@ -1698,28 +1733,39 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                 {chatSetup === 'work' ? (
                   <>
                     <Text size="sm">{t('Work Mode needs the standalone app. Your conversation stays here.')}</Text>
-                    <Button size="compact-sm" variant="light" onClick={async () => {
-                      await setSessionAgentMode('new', 'off')
-                      if (!isNewSession) void navigate({ to: '/' })
-                    }}>
+                    <Button
+                      size="compact-sm"
+                      variant="light"
+                      onClick={async () => {
+                        await setSessionAgentMode('new', 'off')
+                        if (!isNewSession) void navigate({ to: '/' })
+                      }}
+                    >
                       {t('Start a regular chat')}
                     </Button>
                   </>
                 ) : chatSetup === 'model' ? (
                   <>
                     <Text size="sm">{t('This conversation used a different model connection.')}</Text>
-                    <Button size="compact-sm" variant="light"
-                      onClick={() => void handleSelectModel(nimiChatSettings.provider, nimiChatSettings.modelId)}>
+                    <Button
+                      size="compact-sm"
+                      variant="light"
+                      onClick={() => void handleSelectModel(nimiChatSettings.provider, nimiChatSettings.modelId)}
+                    >
                       {t('Use my Nimi model')}
                     </Button>
                   </>
                 ) : (
                   <>
                     <Text size="sm">{t('Web or knowledge base search is enabled but unavailable here.')}</Text>
-                    <Button size="compact-sm" variant="light" onClick={() => {
-                      if (knowledgeBase) setKnowledgeBase(undefined)
-                      if (webBrowsingMode) setWebBrowsingMode(false)
-                    }}>
+                    <Button
+                      size="compact-sm"
+                      variant="light"
+                      onClick={() => {
+                        if (knowledgeBase) setKnowledgeBase(undefined)
+                        if (webBrowsingMode) setWebBrowsingMode(false)
+                      }}
+                    >
                       {t('Continue without search')}
                     </Button>
                   </>
@@ -2030,10 +2076,10 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   isNimiManaged
                     ? [...textExts, ...pdfExts].join(',')
                     : isAgentModeActive
-                    ? platform.type === 'mobile'
-                      ? LOCAL_WORK_ATTACHMENT_ACCEPT
-                      : undefined
-                    : getFileAcceptString()
+                      ? platform.type === 'mobile'
+                        ? LOCAL_WORK_ATTACHMENT_ACCEPT
+                        : undefined
+                      : getFileAcceptString()
                 }
               />
 
@@ -2049,25 +2095,27 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   onChange={(level) => void handleReasoningLevelChange(level)}
                 />
 
-                {!isNimiManaged && <AgentModeButton
-                  sessionId={currentSessionId || 'new'}
-                  providerId={model?.provider}
-                  modelId={model?.modelId}
-                  iconSize={toolbarIconSize}
-                  compact={isSmallScreen}
-                  modelSupportsAgentMode={model ? modelSupportsAgentMode : true}
-                  hasDraftAttachments={attachments.length > 0 || pictureKeys.length > 0}
-                  webBrowsingMode={webBrowsingMode}
-                  onWebBrowsingChange={(v) => {
-                    setWebBrowsingMode(v)
-                    dom.focusMessageInput()
-                  }}
-                  currentKnowledgeBaseId={knowledgeBase?.id}
-                  onKnowledgeBaseSelect={handleKnowledgeBaseSelect}
-                  onSkillSelect={insertSkillCommand}
-                  draftCopilotId={draftCopilotId}
-                  draftCopilotName={draftCopilotName}
-                />}
+                {!isNimiManaged && (
+                  <AgentModeButton
+                    sessionId={currentSessionId || 'new'}
+                    providerId={model?.provider}
+                    modelId={model?.modelId}
+                    iconSize={toolbarIconSize}
+                    compact={isSmallScreen}
+                    modelSupportsAgentMode={model ? modelSupportsAgentMode : true}
+                    hasDraftAttachments={attachments.length > 0 || pictureKeys.length > 0}
+                    webBrowsingMode={webBrowsingMode}
+                    onWebBrowsingChange={(v) => {
+                      setWebBrowsingMode(v)
+                      dom.focusMessageInput()
+                    }}
+                    currentKnowledgeBaseId={knowledgeBase?.id}
+                    onKnowledgeBaseSelect={handleKnowledgeBaseSelect}
+                    onSkillSelect={insertSkillCommand}
+                    draftCopilotId={draftCopilotId}
+                    draftCopilotName={draftCopilotName}
+                  />
+                )}
 
                 {!isSmallScreen &&
                   canCreateThread &&
@@ -2186,43 +2234,45 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   </Flex>
                 </TokenCountMenu>
 
-                {!isNimiManaged && <Box className="min-w-0 flex-1 justify-end max-w-[200px]">
-                  <ModelSelectorV2
-                    onSelect={handleSelectModel}
-                    selectedProviderId={model?.provider}
-                    selectedModelId={model?.modelId}
-                    modelDisabledCheck={modelDisabledCheck}
-                    pageName={JK_PAGE_NAMES.CHAT_PAGE}
-                    position="top-end"
-                    transitionProps={{
-                      transition: 'fade-up',
-                      duration: 200,
-                    }}
-                  >
-                    <UnstyledButton
-                      className={cn(
-                        'flex min-w-0 max-w-full items-center gap-1 px-2 py-1 rounded-md hover:bg-[var(--chatbox-background-tertiary)] transition-colors',
-                        !model && 'animate-pulse bg-chatbox-background-brand-secondary'
-                      )}
+                {!isNimiManaged && (
+                  <Box className="min-w-0 flex-1 justify-end max-w-[200px]">
+                    <ModelSelectorV2
+                      onSelect={handleSelectModel}
+                      selectedProviderId={model?.provider}
+                      selectedModelId={model?.modelId}
+                      modelDisabledCheck={modelDisabledCheck}
+                      pageName={JK_PAGE_NAMES.CHAT_PAGE}
+                      position="top-end"
+                      transitionProps={{
+                        transition: 'fade-up',
+                        duration: 200,
+                      }}
                     >
-                      {!!model && <ModelProviderIcon size={20} modelId={model.modelId} providerId={model.provider} />}
-                      <Text
-                        size="sm"
-                        data-testid={TestId.model.selectorTrigger}
+                      <UnstyledButton
                         className={cn(
-                          'min-w-0 flex-1 truncate text-[var(--chatbox-tint-secondary)]',
-                          isSmallScreen ? 'max-w-[100px]' : 'max-w-[160px]'
+                          'flex min-w-0 max-w-full items-center gap-1 px-2 py-1 rounded-md hover:bg-[var(--chatbox-background-tertiary)] transition-colors',
+                          !model && 'animate-pulse bg-chatbox-background-brand-secondary'
                         )}
                       >
-                        {modelSelectorDisplayText}
-                      </Text>
-                      <IconChevronRight
-                        size={14}
-                        className="text-[var(--chatbox-tint-tertiary)] rotate-90 flex-shrink-0"
-                      />
-                    </UnstyledButton>
-                  </ModelSelectorV2>
-                </Box>}
+                        {!!model && <ModelProviderIcon size={20} modelId={model.modelId} providerId={model.provider} />}
+                        <Text
+                          size="sm"
+                          data-testid={TestId.model.selectorTrigger}
+                          className={cn(
+                            'min-w-0 flex-1 truncate text-[var(--chatbox-tint-secondary)]',
+                            isSmallScreen ? 'max-w-[100px]' : 'max-w-[160px]'
+                          )}
+                        >
+                          {modelSelectorDisplayText}
+                        </Text>
+                        <IconChevronRight
+                          size={14}
+                          className="text-[var(--chatbox-tint-tertiary)] rotate-90 flex-shrink-0"
+                        />
+                      </UnstyledButton>
+                    </ModelSelectorV2>
+                  </Box>
+                )}
               </Flex>
             </Flex>
           </Box>

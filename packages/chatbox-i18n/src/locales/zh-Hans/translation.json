@@ -1,4 +1,6 @@
 {
+  "Choose a chat model that accepts images. Your draft is saved.": "请选用能读图的聊天模型。草稿会保留。",
+  "Reconnect to Nimi to send this draft.": "请重新连接 Nimi，再发送这份草稿。",
   "Work Mode needs the standalone app. Your conversation stays here.": "工作模式需要独立版客户端。这段对话仍会保留。",
   "Start a regular chat": "开始普通聊天",
   "This conversation used a different model connection.": "这段对话原先使用了其他模型连接。",

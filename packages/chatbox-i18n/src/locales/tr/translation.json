@@ -1,4 +1,6 @@
 {
+  "Choose a chat model that accepts images. Your draft is saved.": "Görüntüleri destekleyen bir sohbet modeli seçin. Taslağınız kaydedildi.",
+  "Reconnect to Nimi to send this draft.": "Bu taslağı göndermek için Nimi’ye yeniden bağlanın.",
   "Work Mode needs the standalone app. Your conversation stays here.": "Çalışma modu için bağımsız uygulama gerekir. Bu konuşma burada kalır.",
   "Start a regular chat": "Normal sohbet başlat",
   "This conversation used a different model connection.": "Bu konuşmada farklı bir model bağlantısı kullanılıyordu.",

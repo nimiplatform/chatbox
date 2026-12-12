@@ -17,6 +17,28 @@ export function isNimiChatConnected() {
   return scope !== null && !scope.signal.aborted
 }
 
+// Chatbox can encode pictures, but the selected text model must also accept them.
+export async function checkNimiChatInput(hasPictures: boolean) {
+  const current = scope
+  if (!current || current.signal.aborted) return 'connection'
+  const config = await current.client.aiConfig.get({ slotId: NIMI_CHAT_SLOT_ID }).catch(() => null)
+  if (!config || scope !== current || current.signal.aborted) return 'connection'
+  const selection = config.effectiveSelections.find((item) => item.capabilityContract === 'text.generate')
+  if (selection?.state !== 'ready') return 'model'
+  if (!hasPictures) return null
+
+  const resource = selection.resource
+  const features =
+    resource?.oneofKind === 'local'
+      ? resource.local.configuredFeatures
+      : resource?.oneofKind === 'cloud'
+        ? resource.cloud.target.supportedFeatures
+        : resource?.oneofKind === 'external'
+          ? resource.external.target.supportedFeatures
+          : []
+  return features.includes('input.image') ? null : 'image'
+}
+
 export function getNimiChatScope() {
   if (!scope) throw new Error('Connect to Nimi Home to send a message.')
   scope.signal.throwIfAborted()
@@ -27,7 +49,14 @@ export class NimiChatModel extends AbstractAISDKModel {
   override name = 'Nimi'
   constructor(dependencies: ModelDependencies) {
     super(
-      { model: { modelId: nimiChatSettings.modelId, providerId: nimiChatSettings.provider, type: 'chat', capabilities: ['vision'] } },
+      {
+        model: {
+          modelId: nimiChatSettings.modelId,
+          providerId: nimiChatSettings.provider,
+          type: 'chat',
+          capabilities: ['vision'],
+        },
+      },
       dependencies
     )
   }
@@ -70,7 +99,7 @@ export class NimiChatModel extends AbstractAISDKModel {
         type: 'image-generate',
         prompt: params.prompt,
         n: params.num,
-        aspectRatio: params.aspectRatio === 'auto' ? '' : params.aspectRatio ?? '',
+        aspectRatio: params.aspectRatio === 'auto' ? '' : (params.aspectRatio ?? ''),
         negativePrompt: '',
         size: '',
         style: '',
@@ -89,7 +118,9 @@ export class NimiChatModel extends AbstractAISDKModel {
       try {
         signal.throwIfAborted()
         const stream = await scenarioJobs.subscribe(job.jobId)
-        const stop = () => { void stream.cancel().catch(() => {}) }
+        const stop = () => {
+          void stream.cancel().catch(() => {})
+        }
         signal.addEventListener('abort', stop, { once: true })
         try {
           signal.throwIfAborted()

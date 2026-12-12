@@ -1,4 +1,6 @@
 {
+  "Choose a chat model that accepts images. Your draft is saved.": "이미지를 지원하는 채팅 모델을 선택하세요. 초안은 저장되어 있습니다.",
+  "Reconnect to Nimi to send this draft.": "초안을 보내려면 Nimi에 다시 연결하세요.",
   "Work Mode needs the standalone app. Your conversation stays here.": "작업 모드에는 독립 실행형 앱이 필요합니다. 이 대화는 여기에 남아 있습니다.",
   "Start a regular chat": "일반 채팅 시작",
   "This conversation used a different model connection.": "이 대화에서는 다른 모델 연결을 사용했습니다.",

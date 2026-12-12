@@ -1,4 +1,6 @@
 {
+  "Choose a chat model that accepts images. Your draft is saved.": "Выберите модель чата, которая принимает изображения. Черновик сохранён.",
+  "Reconnect to Nimi to send this draft.": "Подключитесь к Nimi ещё раз, чтобы отправить черновик.",
   "Work Mode needs the standalone app. Your conversation stays here.": "Для рабочего режима нужно отдельное приложение. Этот диалог останется здесь.",
   "Start a regular chat": "Начать обычный чат",
   "This conversation used a different model connection.": "В этом диалоге использовалось другое подключение к модели.",

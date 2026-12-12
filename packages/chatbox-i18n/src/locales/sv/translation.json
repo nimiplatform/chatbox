@@ -1,4 +1,6 @@
 {
+  "Choose a chat model that accepts images. Your draft is saved.": "Välj en chattmodell som kan ta emot bilder. Utkastet är sparat.",
+  "Reconnect to Nimi to send this draft.": "Anslut till Nimi igen för att skicka utkastet.",
   "Work Mode needs the standalone app. Your conversation stays here.": "Arbetsläget kräver den fristående appen. Konversationen finns kvar här.",
   "Start a regular chat": "Starta en vanlig chatt",
   "This conversation used a different model connection.": "Den här konversationen använde en annan modellanslutning.",

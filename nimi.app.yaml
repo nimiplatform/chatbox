@@ -24,6 +24,7 @@ ai_slots:
   - slot_id: image
     capability_contract: image.generate
     label: Image Creator
+    required: false
 storage_policy:
   kind: nimi-mediated-default
 build:

@@ -937,6 +937,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     const handleSubmit = async (needGenerating = true, options: SubmitOptions = {}) => {
       if (isNimiManaged && !isNimiChatConnected()) {
+        getNimiShell()?.openCenter({ section: 'account' })
         toastActions.add(t('Reconnect to Nimi to send this draft.'))
         return
       }
@@ -997,6 +998,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
             return
           if (issue) {
             if (issue === 'connection') {
+              getNimiShell()?.openCenter({ section: 'account' })
               toastActions.add(t('Reconnect to Nimi to send this draft.'))
             } else {
               flushPreConstructedMessage()
@@ -1005,7 +1007,7 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   ? t('Choose a chat model that accepts images. Your draft is saved.')
                   : t('Please select a model')
               )
-              getNimiShell()?.openModelDrawer(NIMI_CHAT_SLOT_ID)
+              getNimiShell()?.openCenter({ section: 'models', slotId: NIMI_CHAT_SLOT_ID })
             }
             return
           }

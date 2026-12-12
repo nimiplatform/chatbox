@@ -47,6 +47,7 @@ export default function useAppTheme() {
   useLayoutEffect(() => {
     // update material-ui theme
     document.querySelector('html')?.setAttribute('data-theme', realTheme)
+    document.documentElement.dataset.nimiScheme = realTheme
     // update tailwindcss theme
     if (realTheme === 'dark') {
       document.documentElement.classList.add('dark')

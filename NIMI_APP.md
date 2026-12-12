@@ -1,8 +1,8 @@
 # Chatbox
 
-Start a conversation or search for a previous one in the sidebar. Use the Nimi button at the edge of the window to choose a chat model. You can paste a picture, drop a text file or attach a PDF with selectable text. Choose a model that accepts images for questions about pictures.
+Start a conversation or search for a previous one in the sidebar. Choose a chat model in Nimi Center. You can paste a picture, drop a text file or attach a PDF with selectable text. Choose a chat model that accepts images for questions about pictures.
 
-For a new picture, choose **Create Image** and describe what you want. You can include a reference picture. Select an image model with the Nimi button. Open the gallery to revisit the result.
+For a new picture, choose **Create Image** and describe what you want. You can include a reference picture. If you need to choose an image model, Nimi Center opens and your draft stays in place. Return to your draft and submit again when ready. Open the gallery to revisit the result.
 
 **Settings** includes chat, appearance, context, keyboard shortcuts and **Data & Backup**. To bring in conversations from a previous installation, import a Chatbox backup that you own. If a conversation used another connection, choose **Use my Nimi model** before sending a new message. You can review your draft first.
 

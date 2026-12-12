@@ -39,6 +39,7 @@ import { useProviders } from '@/hooks/useProviders'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
 import useVersion from '@/hooks/useVersion'
 import { getLogger } from '@/lib/utils'
+import { NimiImageModelButton } from '@/nimi/NimiImageModelButton'
 import { resumeImageGenerationWithFollowUp } from '@/packages/chatbox-cli/image-task-follow-up'
 import imageFailurePlaceholder from '@/static/images/errors/img-fail-placeholder.png'
 import { useAuthInfoStore } from '@/stores/authInfoStore'
@@ -127,7 +128,7 @@ function InputToolbar({
       {/* Left Group: Model, Ratio, Reference */}
       <Flex align="center" gap={0} className="min-w-0 overflow-hidden">
         {/* Model Select */}
-        {isNimiManaged ? null : isSmallScreen ? (
+        {isNimiManaged ? <NimiImageModelButton /> : isSmallScreen ? (
           <UnstyledButton
             onClick={onModelDrawerOpen}
             className="flex min-w-0 items-center gap-1 overflow-hidden px-2 py-1 rounded-lg hover:bg-[var(--chatbox-background-tertiary)] transition-colors"
@@ -354,8 +355,9 @@ function ImageCreatorPage() {
         await submission.rollback()
         throw error
       }
-      if (submission.complete()) setPrompt('')
+      if (submission.complete()) setPrompt((current) => current === prompt ? '' : current)
     } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return
       log.error('Failed to generate image:', error)
     }
   }, [prompt, beginSubmission, selectedProvider, selectedModel, selectedRatio, isCurrentlyGenerating, t])
@@ -385,6 +387,10 @@ function ImageCreatorPage() {
           aspectRatio: 'auto',
         })
       } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') {
+          if (isNimiManaged) setPrompt((current) => current || quickPrompt)
+          return
+        }
         log.error('Failed to generate image:', error)
       }
     },
@@ -438,8 +444,10 @@ function ImageCreatorPage() {
   }, [])
 
   const getImageModelDisplayName = useCallback(
-    (model: ImageGenerationModel) => resolveImageModelDisplayName(model, { imageModelGroups, providers }),
-    [imageModelGroups, providers]
+    (model: ImageGenerationModel) => isNimiManaged && model.provider === nimiImageSettings.provider
+      ? t('Image generation')
+      : resolveImageModelDisplayName(model, { imageModelGroups, providers }),
+    [imageModelGroups, providers, t]
   )
 
   const modelDisplayName = useMemo(() => {
@@ -451,8 +459,10 @@ function ImageCreatorPage() {
   }, [selectedProvider, selectedModel, getImageModelDisplayName, t])
 
   const getHistoryImageModelDisplayName = useCallback(
-    (model: ImageGenerationModel) => resolveHistoryImageModelDisplayName(model, { imageModelGroups, providers }),
-    [imageModelGroups, providers]
+    (model: ImageGenerationModel) => isNimiManaged && model.provider === nimiImageSettings.provider
+      ? t('Image generation')
+      : resolveHistoryImageModelDisplayName(model, { imageModelGroups, providers }),
+    [imageModelGroups, providers, t]
   )
 
   const headerRight = isSmallScreen ? (
@@ -684,14 +694,16 @@ function ImageCreatorPage() {
               onDelete={handleDelete}
             />
 
-            <MobileModelDrawer
-              open={showModelDrawer}
-              onOpenChange={setShowModelDrawer}
-              modelGroups={imageModelGroups}
-              selectedProvider={selectedProvider}
-              selectedModel={selectedModel}
-              onSelect={handleModelSelect}
-            />
+            {!isNimiManaged && (
+              <MobileModelDrawer
+                open={showModelDrawer}
+                onOpenChange={setShowModelDrawer}
+                modelGroups={imageModelGroups}
+                selectedProvider={selectedProvider}
+                selectedModel={selectedModel}
+                onSelect={handleModelSelect}
+              />
+            )}
 
             <MobileRatioDrawer
               open={showRatioDrawer}

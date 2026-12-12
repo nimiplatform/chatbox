@@ -27,6 +27,29 @@ const {
   executeStructureCommandMock: vi.fn(),
 }))
 
+const nimi = vi.hoisted(() => ({
+  managed: false,
+  connected: true,
+  openCenter: vi.fn(),
+  checkInput: vi.fn(),
+  readContext: vi.fn(),
+  retryTool: vi.fn(),
+}))
+
+vi.mock('@shared/nimi/mode', async (original) => ({
+  ...await original<typeof import('@shared/nimi/mode')>(),
+  get isNimiManaged() { return nimi.managed },
+}))
+vi.mock('@shared/nimi/model', () => ({
+  isNimiChatConnected: () => nimi.connected,
+  checkNimiChatInput: nimi.checkInput,
+  NIMI_CHAT_SLOT_ID: 'main',
+}))
+vi.mock('@nimiplatform/app-shell', () => ({ getNimiShell: () => ({ openCenter: nimi.openCenter }) }))
+vi.mock('@/stores/uiStore', () => ({ uiStore: { getState: () => ({ sessionKnowledgeBaseMap: {} }) } }))
+vi.mock('@/stores/toastActions', () => ({ add: vi.fn() }))
+vi.mock('@/i18n', () => ({ default: { t: (key: string) => key } }))
+
 vi.mock('@/app/renderer-application', async () => {
   const { GenerationRuntimeStore } = await import('@chatbox/core/generation')
   const { createRowSessionFixtureReads } = await import('./testing/row-session-fixture')
@@ -34,6 +57,7 @@ vi.mock('@/app/renderer-application', async () => {
     rendererApplication: {
       sessions: {
         ...createRowSessionFixtureReads(getSessionMock),
+        getSessionContextSource: nimi.readContext,
         updateMessage: updateMessageMock,
         executeStructureCommand: executeStructureCommandMock,
       },
@@ -57,7 +81,7 @@ vi.mock('./forks', () => ({
 }))
 vi.mock('./messages', () => ({ insertMessageAfter: insertMessageAfterMock, modifyMessage: modifyMessageMock }))
 vi.mock('@/adapters/CurrentGenerationService', () => ({
-  currentGenerationService: { orchestrate: orchestrateGenerationMock },
+  currentGenerationService: { orchestrate: orchestrateGenerationMock, retryFromLastToolCallAfterApiError: nimi.retryTool },
 }))
 vi.mock('./action-guard', () => ({ guardSessionAction: guardSessionActionMock }))
 vi.mock('./utils', () => ({
@@ -69,7 +93,7 @@ vi.mock('@/packages/token', () => ({ estimateTokensFromMessages: () => 0 }))
 
 import { resetSessionGenerationLocksForTests } from '@chatbox/core/generation'
 import { rendererApplication } from '@/app/renderer-application'
-import { generate, generateMore, regenerateInNewFork, saveAndResendMessage } from './generation'
+import { generate, generateMore, regenerateInNewFork, retryFromLastToolCallAfterApiError, saveAndResendMessage } from './generation'
 import { type GenerationCancellationDependencies, stopAllMessageGenerations } from './generation-cancellation'
 
 const generationRuntime = rendererApplication.generationRuntime
@@ -95,6 +119,8 @@ function stopState(session: Session) {
 describe('generation entry-point locking', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    nimi.managed = false
+    nimi.connected = true
     resetSessionGenerationLocksForTests()
     generationRuntime.dispose()
     getSessionMock
@@ -115,6 +141,52 @@ describe('generation entry-point locking', () => {
 
   afterEach(() => {
     resetSessionGenerationLocksForTests()
+  })
+
+  it.each(['retry', 'reply-below'])('checks the selected chat model before writing a managed %s', async action => {
+    nimi.managed = true
+    getSessionSettingsMock.mockResolvedValue({ provider: 'nimi', modelId: 'text.generate' })
+    nimi.readContext.mockResolvedValue({ candidateMessages: [
+      { role: 'user', contentParts: [{ type: 'image', storageKey: 'reference' }] },
+    ] })
+    const run = () => action === 'retry'
+      ? regenerateInNewFork('session-1', message('assistant-1'))
+      : generateMore('session-1', 'user-1')
+    nimi.connected = false
+    await run()
+    expect(nimi.openCenter).toHaveBeenLastCalledWith({ section: 'account' })
+    expect(getSessionMock).not.toHaveBeenCalled()
+    nimi.connected = true
+    nimi.checkInput.mockResolvedValueOnce('model').mockResolvedValueOnce('image')
+    await run()
+    await run()
+    expect(nimi.readContext).toHaveBeenCalledWith(expect.objectContaining({
+      targetMessageId: action === 'retry' ? 'assistant-1' : 'user-1',
+      includeTarget: action === 'reply-below',
+    }))
+    expect(nimi.checkInput).toHaveBeenCalledWith(true)
+    expect(nimi.openCenter).toHaveBeenLastCalledWith({ section: 'models', slotId: 'main' })
+    expect(executeStructureCommandMock).not.toHaveBeenCalled()
+    expect(insertMessageAfterMock).not.toHaveBeenCalled()
+    expect(orchestrateGenerationMock).not.toHaveBeenCalled()
+    nimi.checkInput.mockResolvedValueOnce(null)
+    await run()
+    expect(action === 'retry' ? executeStructureCommandMock : insertMessageAfterMock).toHaveBeenCalledOnce()
+    expect(orchestrateGenerationMock).toHaveBeenCalledOnce()
+  })
+
+  it('checks the retained context before retrying a failed tool step', async () => {
+    nimi.managed = true
+    getSessionSettingsMock.mockResolvedValue({ provider: 'nimi', modelId: 'text.generate' })
+    nimi.readContext.mockResolvedValue({ candidateMessages: [] })
+    nimi.checkInput.mockResolvedValueOnce('model').mockResolvedValueOnce(null)
+    const retry = () => retryFromLastToolCallAfterApiError('session-1', 'assistant-1', 'call-1')
+    await retry()
+    expect(nimi.readContext).toHaveBeenCalledWith(expect.objectContaining({ includeTarget: true }))
+    expect(nimi.openCenter).toHaveBeenCalledWith({ section: 'models', slotId: 'main' })
+    expect(nimi.retryTool).not.toHaveBeenCalled()
+    await retry()
+    expect(nimi.retryTool).toHaveBeenCalledWith('session-1', 'assistant-1', 'call-1')
   })
 
   it('serializes public generation calls for the same session', async () => {

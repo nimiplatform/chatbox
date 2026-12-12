@@ -1,4 +1,5 @@
-import { isNimiManaged, nimiImageSettings } from '@shared/nimi/mode'
+import { isNimiManaged } from '@shared/nimi/mode'
+import { NimiChatModel, type NimiImageRequest } from '@shared/nimi/model'
 import {
   type GenerateImageParams,
   type ImageGenerationHandle,
@@ -14,6 +15,7 @@ import { currentBlobStorage } from '@/adapters/CurrentBlobStorage'
 import { normalizePlausibleModel, normalizePlausibleProvider } from '@/analytics/plausible'
 import i18n from '@/i18n'
 import { getLogger } from '@/lib/utils'
+import { authorizeNimiImage, requireImageConnection } from '@/nimi/image-generation'
 import { getImageModelCapabilities } from '@/packages/image-model-catalog'
 import { authorizeImagePoints, refreshImageLicense } from '@/packages/image-points-billing'
 import { pollImageTask, submitImageGeneration } from '@/packages/remote'
@@ -40,6 +42,7 @@ function getLicenseKey(): string {
 export function getImageGenerationService(): ImageGenerationService {
   if (!service) {
     let authorizedLicense: string | undefined
+    let authorizedImage: NimiImageRequest | undefined
     const instance = new ImageGenerationService({
       storage: platform.getImageGenerationStorage(),
       blobStorage: currentBlobStorage,
@@ -52,18 +55,18 @@ export function getImageGenerationService(): ImageGenerationService {
         },
         poll: (taskId, signal) => pollImageTask(taskId, getLicenseKey(), signal),
       },
-      createModel: async (model) =>
-        getModel(
+      createModel: async (model) => {
+        if (isNimiManaged) return new NimiChatModel(await createModelDependencies(), authorizedImage)
+        return getModel(
           { provider: model.provider, modelId: model.modelId },
           settingsStore.getState().getSettings(),
           await platform.getConfig(),
           await createModelDependencies()
-        ),
+        )
+      },
       resolveReferenceImage: async (key) => (await createModelDependencies()).storage.getImage(key),
       validateRequest: async (params, signal) => {
-        if (isNimiManaged && params.model.provider !== nimiImageSettings.provider) {
-          throw new Error('Start a new image with the model selected in Nimi.')
-        }
+        if (isNimiManaged) return
         if (params.model.provider === 'chatbox-ai') getLicenseKey()
         const capabilities = await getImageModelCapabilities(
           params.model,
@@ -78,6 +81,10 @@ export function getImageGenerationService(): ImageGenerationService {
         })
       },
       authorizeRequest: async (params, signal, interactive) => {
+        if (isNimiManaged) {
+          authorizedImage = await authorizeNimiImage(params, signal, interactive)
+          return
+        }
         authorizedLicense = params.model.provider === 'chatbox-ai' ? getLicenseKey() : undefined
         await authorizeImagePoints(params, signal, interactive)
       },
@@ -95,6 +102,7 @@ export function getImageGenerationService(): ImageGenerationService {
     instance.subscribe(() => {
       const wasGenerating = imageGenerationStore.getState().currentGeneratingId !== null
       const currentId = instance.getSnapshot().currentGeneratingId
+      if (currentId === null) authorizedImage = undefined
       imageGenerationStore.getState().setCurrentGeneratingId(currentId)
       if (wasGenerating && currentId === null && authorizedLicense) {
         void refreshImageLicense(authorizedLicense).catch(() => undefined)
@@ -127,6 +135,7 @@ export async function startImageGeneration(
   params: GenerateImageParams,
   options: StartImageGenerationOptions = {}
 ): Promise<ImageGenerationHandle> {
+  if (isNimiManaged) requireImageConnection(options.interactive !== false)
   const handle = await getImageGenerationService().start(params, { interactive: true, ...options })
   imageGenerationStore.getState().setCurrentRecordId(handle.recordId)
   return handle
@@ -159,6 +168,7 @@ export function resumeGeneration(recordId: string): Promise<ImageGeneration | nu
 
 export async function retryGeneration(recordId: string): Promise<void> {
   try {
+    if (isNimiManaged) requireImageConnection(true)
     await getImageGenerationService().retry(recordId, { interactive: true })
   } catch (error) {
     if (!(error instanceof Error && error.name === 'AbortError')) throw error

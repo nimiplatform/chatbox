@@ -1,11 +1,18 @@
 import { encodeBase64 } from '@chatbox/core/application/attachments'
 import type { NimiAppScope } from '@nimiplatform/app-shell'
+import type { NimiAppAIConfigSelection } from '@nimiplatform/sdk/ai'
 import { createNimiLocalAppVercelLanguageModel } from '@nimiplatform/sdk-adapter-vercel-ai'
 import AbstractAISDKModel from '../models/abstract-ai-sdk'
 import type { ModelDependencies } from '../types/adapters'
 import { nimiChatSettings } from './mode'
 
 export const NIMI_CHAT_SLOT_ID = 'main' as const
+export const NIMI_IMAGE_SLOT_ID = 'image' as const
+
+export interface NimiImageRequest {
+  scope: NimiAppScope
+  selection: NimiAppAIConfigSelection
+}
 
 let scope: NimiAppScope | null = null
 
@@ -39,6 +46,26 @@ export async function checkNimiChatInput(hasPictures: boolean) {
   return features.includes('input.image') ? null : 'image'
 }
 
+export async function checkNimiImageInput(): Promise<NimiImageRequest | 'connection' | 'model'> {
+  const current = scope
+  if (!current || current.signal.aborted) return 'connection'
+  const config = await current.client.aiConfig.get({ slotId: NIMI_IMAGE_SLOT_ID }).catch(() => null)
+  if (!config || current.signal.aborted || current !== scope) return 'connection'
+  const image = config.effectiveSelections.find((item) => item.capabilityContract === 'image.generate')
+  if (image?.state !== 'ready') return 'model'
+  return {
+    scope: current,
+    selection: {
+      slotId: NIMI_IMAGE_SLOT_ID,
+      ...(config.revision !== '0' && { expectedRevision: config.revision }),
+      ...(image.resource?.oneofKind === 'local' && image.localLoadoutRevision && {
+        expectedLocalLoadoutRef: image.resource.local.loadoutRef,
+        expectedLocalLoadoutRevision: image.localLoadoutRevision,
+      }),
+    },
+  }
+}
+
 export function getNimiChatScope() {
   if (!scope) throw new Error('Connect to Nimi Home to send a message.')
   scope.signal.throwIfAborted()
@@ -47,7 +74,7 @@ export function getNimiChatScope() {
 
 export class NimiChatModel extends AbstractAISDKModel {
   override name = 'Nimi'
-  constructor(dependencies: ModelDependencies) {
+  constructor(dependencies: ModelDependencies, private readonly imageRequest?: NimiImageRequest) {
     super(
       {
         model: {
@@ -80,6 +107,7 @@ export class NimiChatModel extends AbstractAISDKModel {
     callback?: (dataUrl: string) => void | Promise<void>
   ): Promise<string[]> {
     const scope = getNimiChatScope()
+    if (this.imageRequest?.scope !== scope) throw new Error('Review your image model in Nimi Center and try again.')
     const signal = caller ? AbortSignal.any([scope.signal, caller]) : scope.signal
     const { artifacts, scenarioJobs } = scope.client.ai
     const inputs = []
@@ -106,7 +134,7 @@ export class NimiChatModel extends AbstractAISDKModel {
         quality: '',
         ...(inputs.length ? { inputs } : {}),
       },
-      { selection: { slotId: 'image' } }
+      { selection: this.imageRequest.selection }
     )
     let job = submitted
     if (isGenerating(job.status)) {

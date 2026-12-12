@@ -105,6 +105,7 @@ export async function bootstrapRenderer(application: RendererApplication): Promi
     initRecentDirectoriesStore(),
   ])
 
+  document.documentElement.lang = settings.language
   void i18n.changeLanguage(settings.language)
   if (!isNimiManaged) initLoginLicenseStateReconciliation()
 

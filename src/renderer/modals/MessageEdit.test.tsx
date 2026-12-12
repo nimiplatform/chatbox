@@ -21,8 +21,15 @@ const mocks = vi.hoisted(() => ({
   save: vi.fn<() => Promise<void>>(),
   resend: vi.fn<() => Promise<void>>(),
   prepareBranchCreation: vi.fn<() => Promise<boolean>>(),
+  managed: false,
+  canGenerate: vi.fn(),
 }))
 
+vi.mock('@shared/nimi/mode', () => ({ get isNimiManaged() { return mocks.managed } }))
+vi.mock('@/nimi/chat-generation', () => ({
+  hasNimiChatConnection: () => true,
+  canGenerateNimiReply: mocks.canGenerate,
+}))
 vi.mock('@/app/renderer-application', () => ({
   rendererApplication: { sessions: { readSessionMessages: mocks.read } },
 }))
@@ -91,6 +98,7 @@ async function showEditor() {
 describe('MessageEdit pending submission', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    mocks.managed = false
     mocks.read.mockResolvedValue({ messages: [message] })
     mocks.locks.mockResolvedValue(unlocked)
     mocks.save.mockResolvedValue(undefined)
@@ -121,6 +129,20 @@ describe('MessageEdit pending submission', () => {
   afterEach(() => {
     cleanup()
     vi.unstubAllGlobals()
+  })
+
+  test('keeps a managed edit open when the model is unavailable and permits a plain save', async () => {
+    mocks.managed = true
+    mocks.canGenerate.mockResolvedValue(false)
+    const input = await showEditor()
+    fireEvent.click(screen.getByRole('button', { name: 'Save & Resend' }))
+    await waitFor(() => expect(mocks.canGenerate).toHaveBeenCalledOnce())
+    expect(input.value).toBe('Edited draft')
+    expect(mocks.prepareBranchCreation).not.toHaveBeenCalled()
+    expect(mocks.resend).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce())
+    expect(mocks.canGenerate).toHaveBeenCalledOnce()
   })
 
   test('immediately locks the draft and prevents duplicate mouse and keyboard submissions through both prechecks', async () => {

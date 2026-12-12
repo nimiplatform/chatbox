@@ -1,6 +1,7 @@
 import { getSessionActionGate } from '@chatbox/core/session/action-gates'
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
 import { Button, Combobox, Input, InputBase, Stack, Text, Textarea, useCombobox } from '@mantine/core'
+import { isNimiManaged } from '@shared/nimi/mode'
 import { type Message, type MessageContentParts, type MessageRole, MessageRoleEnum } from '@shared/types'
 import { applyLastOutputTextEdit, getEditableTextPartIndexes } from '@shared/utils/message'
 import { useCallback, useMemo, useRef, useState } from 'react'
@@ -10,6 +11,7 @@ import { AdaptiveModal } from '@/components/common/AdaptiveModal'
 import { AssistantAvatar, SystemAvatar, UserAvatar } from '@/components/common/Avatar'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
 import { getSessionLockStateNow } from '@/stores/session/action-guard'
+import { canGenerateNimiReply, hasNimiChatConnection } from '@/nimi/chat-generation'
 import { saveAndResendMessage } from '@/stores/session/generation'
 import { modifyMessage } from '@/stores/session/messages'
 import * as toastActions from '@/stores/toastActions'
@@ -224,6 +226,7 @@ const MessageEditModal = ({
       if (!msg) {
         return
       }
+      if (isNimiManaged && !hasNimiChatConnection()) return
       // hideSaveAndResend only reflects the locks at modal-open; re-check with
       // live state so a generation started meanwhile still blocks the
       // regenerate-class action. Blocking keeps the modal open — the edit and
@@ -246,6 +249,9 @@ const MessageEditModal = ({
         return
       }
       const savedMessage = buildSavedMessage()
+      if (isNimiManaged && !(await canGenerateNimiReply(sessionId, savedMessage.id, {
+        action: 'save-and-resend', edit: savedMessage,
+      }))) return
       if (!(await prepareTranscriptBranchCreation(sessionId))) {
         setSubmitFailed(true)
         return

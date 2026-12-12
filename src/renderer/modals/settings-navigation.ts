@@ -5,7 +5,8 @@ import { navigateToDynamicPath, router } from '@/router'
 
 export function navigateToSettings(path?: string) {
   if (isNimiManaged && path && /^\/?(?:provider|default-models)(?:\/|$)/.test(path)) {
-    getNimiShell()?.openModelDrawer('main')
+    const shell = getNimiShell()
+    shell?.openCenter(shell.scope && !shell.scope.signal.aborted ? { section: 'models' } : { section: 'account' })
     return
   }
   if (window.matchMedia(`(max-width:${getThemeDesign('light', 'en').breakpoints?.values?.sm || 640}px)`).matches) {

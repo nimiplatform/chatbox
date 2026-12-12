@@ -5,12 +5,14 @@ import { SessionActionBlockedError } from '@chatbox/core/session/action-gates'
 import { isActionAvailableInMode, resolveSessionMode } from '@chatbox/core/session/mode-policy'
 import { buildContext } from '@shared/context'
 import type { AttachmentResolver } from '@shared/context/types'
+import { isNimiManaged } from '@shared/nimi/mode'
 import { supportsSessionGeneration } from '@shared/session/capabilities'
 import { type CompactionPoint, createMessage, type Message, type SessionSettings } from '@shared/types'
 import { countMessageWords } from '@shared/utils/message'
 import { v4 as uuidv4 } from 'uuid'
 import { currentGenerationService } from '@/adapters/CurrentGenerationService'
 import { rendererApplication } from '@/app/renderer-application'
+import { canGenerateNimiReply, hasNimiChatConnection } from '@/nimi/chat-generation'
 import { estimateTokensFromMessages } from '@/packages/token'
 import { settingsStore } from '../settingsStore'
 import { guardSessionAction } from './action-guard'
@@ -48,6 +50,12 @@ export async function retryFromLastToolCallAfterApiError(sessionId: string, mess
   // to the shared service so a stale caller cannot race a streaming reply.
   if (!(await guardSessionAction(sessionId, 'regenerate'))) {
     return
+  }
+  if (isNimiManaged) {
+    if (!hasNimiChatConnection()) return
+    const session = (await rendererApplication.sessions.getSessionHeader(sessionId))?.header
+    if (!session || !supportsSessionGeneration(session.type)) return
+    if (!(await canGenerateNimiReply(sessionId, messageId, { action: 'retry-tool', session }))) return
   }
   return currentGenerationService.retryFromLastToolCallAfterApiError(sessionId, messageId, toolCallId)
 }
@@ -107,6 +115,7 @@ async function generateReplyBelowWithoutSessionLock(sessionId: string, msgId: st
  * drains unsettled streams before dispatching.
  */
 export async function generateMore(sessionId: string, msgId: string) {
+  if (isNimiManaged && !hasNimiChatConnection()) return
   const session = (await rendererApplication.sessions.getSessionHeader(sessionId))?.header ?? null
   if (!session || !supportsSessionGeneration(session.type)) {
     return
@@ -118,6 +127,7 @@ export async function generateMore(sessionId: string, msgId: string) {
   if (!isActionAvailableInMode('reply-below', resolveSessionMode(session.settings?.agentMode?.value))) {
     return
   }
+  if (isNimiManaged && !(await canGenerateNimiReply(sessionId, msgId, { action: 'reply-below', session }))) return
   return generateReplyBelowWithoutSessionLock(sessionId, msgId)
 }
 
@@ -220,11 +230,13 @@ export async function regenerateInNewFork(sessionId: string, msg: Message) {
   // Every Reply Again surface (toolbar, long-press menu, swipe) lands here; a
   // repeated trigger while the session has generation work is dropped.
   return trySessionGenerationLock(sessionId, async () => {
+    if (isNimiManaged && !hasNimiChatConnection()) return
     const session = (await rendererApplication.sessions.getSessionHeader(sessionId))?.header ?? null
     if (!(await guardSessionAction(sessionId, 'regenerate', {}, session))) {
       return
     }
     if (!session || !supportsSessionGeneration(session.type)) return
+    if (isNimiManaged && !(await canGenerateNimiReply(sessionId, msg.id, { action: 'regenerate', session }))) return
     return regenerateInNewForkWithoutSessionLock(sessionId, session, msg)
   })
 }

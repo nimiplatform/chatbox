@@ -8,4 +8,4 @@
 
 文档在本机解析，扫描件需要先识别出文字。发出的消息、提取的文字和图片会交给所选模型，云端服务可能收费。对话、设置和附件按登录账号保存在应用的私有存储中。草稿和部分界面偏好可能保留在本机。退出登录后工作区会关闭。
 
-已有 Chatbox 付费套餐的用户可参考[官方接入说明](https://docs.chatboxai.app/en/chatbox-ai-premium/openai-compatible-api)，在 Nimi Home 中配置连接。知识库索引、工作模式、联网搜索和语音仍需使用独立客户端。
+已有 Chatbox 付费套餐的用户可参考[官方接入说明](https://docs.chatboxai.app/en/chatbox-ai-premium/openai-compatible-api)，在 Nimi Home 中配置连接。当前版本不提供知识库索引、工作模式、联网搜索或语音输入。

@@ -21,11 +21,11 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - "capacitor-stream-http"
   - "@nimiplatform/nimi-coding@0.7.1"
-  # App Tools 0.16.0-rc.43 requires image 1.16.1 and its platform binaries.
-  - "@nimiplatform/sdk@0.25.0-rc.1"
-  - "@nimiplatform/app-tools@0.16.0-rc.43"
-  - "@nimiplatform/sdk-adapter-vercel-ai@0.9.0-rc.1"
-  - "@nimiplatform/app-shell@0.25.0-rc.1"
+  # App Tools 0.17.0-rc.1 requires image 1.16.1 and its platform binaries.
+  - "@nimiplatform/sdk@0.26.0-rc.1"
+  - "@nimiplatform/app-tools@0.17.0-rc.1"
+  - "@nimiplatform/sdk-adapter-vercel-ai@0.10.0-rc.1"
+  - "@nimiplatform/app-shell@0.26.0-rc.1"
   - "@napi-rs/image-android-arm64@1.16.1"
   - "@napi-rs/image-darwin-arm64@1.16.1"
   - "@napi-rs/image-darwin-x64@1.16.1"

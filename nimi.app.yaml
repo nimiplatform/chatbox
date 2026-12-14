@@ -68,10 +68,10 @@ metadata:
   storefront:
     schema_version: 2
     default_locale: en
-    primary_genre: productivity
+    primary_genre: companions-chat
     secondary_genres: []
     tag_ids:
-      - chat
+      - conversation
     brand:
       accent_color: "#287A73"
       surface_tone: dark

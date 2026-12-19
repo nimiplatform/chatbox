@@ -3,7 +3,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { newConfigs, settings } from '../defaults'
 import { getModel } from '../providers'
 import type { ModelDependencies } from '../types/adapters'
-import { checkNimiChatInput, checkNimiImageInput, getNimiChatScope, NIMI_CHAT_SLOT_ID, NimiChatModel, setNimiChatScope } from './model'
+import {
+  buildNimiImageGenerateSpec,
+  checkNimiChatInput,
+  checkNimiImageInput,
+  getNimiChatScope,
+  NIMI_CHAT_SLOT_ID,
+  NimiChatModel,
+  setNimiChatScope,
+} from './model'
 
 const adapterMocks = vi.hoisted(() => ({
   createNimiLocalAppVercelLanguageModel: vi.fn(),
@@ -162,7 +170,11 @@ describe('managed Chatbox model routing', () => {
     expect(submit).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'image-generate',
-        aspectRatio: '3:2',
+        aspectRatio: '',
+        size: '1024x704',
+        quality: '',
+        style: '',
+        negativePrompt: '',
         n: 1,
         inputs: [{ role: 'reference', ref: { artifactId: 'ref' }, mediaKind: 'image' }],
       }),
@@ -172,6 +184,205 @@ describe('managed Chatbox model routing', () => {
     expect(cancel).toHaveBeenCalledOnce()
     expect(result).toEqual(['data:image/png;base64,CQg='])
     expect(save).toHaveBeenCalledExactlyOnceWith(result[0])
+  })
+
+  it('adapts image options for default, Local SD, and Cloud Connector profiles', async () => {
+    const localSdSelection = {
+      capabilityContract: 'image.generate',
+      state: 'ready' as const,
+      localLoadoutRevision: '3',
+      reasons: [],
+      resource: {
+        oneofKind: 'local' as const,
+        local: {
+          loadoutRef: 'qwen-image-21-q4',
+          label: 'Qwen Image 21 Local · Q4',
+          capabilityContract: 'image.generate',
+          implementation: { implementationId: 'sdcpp', driverId: 'stable-diffusion', driverDialect: 'sdcpp' },
+          implementationSupportedFeatures: [],
+          configuredFeatures: [],
+          state: 'ready' as const,
+          reasons: [],
+        },
+      },
+      capabilityProfile: {
+        wireDialect: 'stable-diffusion',
+        inputRoles: [],
+        silentIgnoreFields: [],
+        detail: {
+          oneofKind: 'image' as const,
+          image: {
+            supportedBackgrounds: [],
+            supportedControlTypes: [],
+            supportedOutputFormats: ['png'],
+            supportedSizes: [],
+            supportedAspectRatios: [],
+            supportsNegativePrompt: true,
+            supportsSeed: true,
+            supportsStrength: true,
+            supportedScales: [],
+          },
+        },
+      },
+    }
+    const geminiCloudSelection = {
+      capabilityContract: 'image.generate',
+      state: 'ready' as const,
+      reasons: [],
+      resource: {
+        oneofKind: 'cloud' as const,
+        cloud: {
+          connector: { connectorRef: 'gemini', label: 'Gemini', provider: 'google', state: 'ready' as const, reasons: [] },
+          target: {
+            connectorRef: 'gemini',
+            label: 'gemini-nano-banana-3',
+            capabilityContract: 'image.generate',
+            target: { provider: 'google', modelId: 'gemini-nano-banana-3', wireDialect: 'gemini.images', targetSource: 'catalog' as const },
+            supportedFeatures: [],
+            state: 'ready' as const,
+            reasons: [],
+          },
+        },
+      },
+      capabilityProfile: {
+        wireDialect: 'gemini.images',
+        inputRoles: [],
+        silentIgnoreFields: [],
+        detail: {
+          oneofKind: 'image' as const,
+          image: {
+            supportedBackgrounds: [],
+            supportedControlTypes: [],
+            supportedOutputFormats: ['png', 'jpeg', 'svg'],
+            supportedSizes: ['1K', '2K', '4K', '8K'],
+            supportedAspectRatios: ['1:1', '16:9', '9:16', '4:3', '3:4'],
+            supportsNegativePrompt: false,
+            supportsSeed: true,
+            supportsStrength: false,
+            supportedScales: [],
+          },
+        },
+      },
+    }
+
+    // Default call without explicit aspect/style/quality omits them
+    expect(buildNimiImageGenerateSpec({ prompt: 'A leaf', n: 1, aspectRatio: 'auto' }, localSdSelection)).toEqual({
+      type: 'image-generate',
+      prompt: 'A leaf',
+      n: 1,
+      negativePrompt: '',
+      size: '',
+      aspectRatio: '',
+      quality: '',
+      style: '',
+    })
+
+    // Local SD: translates aspectRatio to 64-aligned WxH, strips quality/style, falls back outputFormat to png, keeps negativePrompt and empty supportedSizes
+    expect(
+      buildNimiImageGenerateSpec(
+        {
+          prompt: 'A skyline',
+          aspectRatio: '16:9',
+          quality: 'hd',
+          style: 'vivid',
+          outputFormat: 'webp',
+          negativePrompt: 'blurry',
+        },
+        localSdSelection
+      )
+    ).toEqual({
+      type: 'image-generate',
+      prompt: 'A skyline',
+      negativePrompt: 'blurry',
+      size: '1024x576',
+      aspectRatio: '',
+      quality: '',
+      style: '',
+      outputFormat: 'png',
+    })
+    expect(buildNimiImageGenerateSpec({ prompt: 'A square', size: '768x768' }, localSdSelection)).toMatchObject({
+      size: '768x768',
+      aspectRatio: '',
+    })
+
+    // Cloud Connector: keeps supported aspectRatio and cloud params, omits negativePrompt when unsupported, falls back unsupported format
+    expect(
+      buildNimiImageGenerateSpec(
+        {
+          prompt: 'A lighthouse',
+          aspectRatio: '16:9',
+          size: '2K',
+          quality: 'high',
+          style: 'natural',
+          negativePrompt: 'lowres',
+          outputFormat: 'webp',
+        },
+        geminiCloudSelection
+      )
+    ).toEqual({
+      type: 'image-generate',
+      prompt: 'A lighthouse',
+      negativePrompt: '',
+      size: '2K',
+      aspectRatio: '16:9',
+      quality: 'high',
+      style: 'natural',
+      outputFormat: 'png',
+    })
+
+    // Cloud model with enumerated WxH sizes and empty supportedAspectRatios picks closest WxH
+    expect(
+      buildNimiImageGenerateSpec(
+        { prompt: 'A poster', aspectRatio: '3:2' },
+        {
+          ...geminiCloudSelection,
+          capabilityProfile: {
+            ...geminiCloudSelection.capabilityProfile,
+            detail: {
+              oneofKind: 'image',
+              image: {
+                ...geminiCloudSelection.capabilityProfile.detail.image,
+                supportedSizes: ['1024x1024', '1536x1024', '1024x1536'],
+                supportedAspectRatios: [],
+              },
+            },
+          },
+        }
+      )
+    ).toMatchObject({
+      aspectRatio: '',
+      size: '1536x1024',
+    })
+
+    // End-to-end paint() on Cloud Connector preserves supported aspectRatio
+    const submit = vi.fn(async () => ({
+      job: {
+        jobId: 'cloud-img',
+        status: 'completed',
+        artifacts: [{ artifactId: 'out', bytes: new Uint8Array([1, 2]), mimeType: 'image/png' }],
+      },
+    }))
+    setNimiChatScope({
+      client: {
+        ai: { artifacts: { uploadStream: vi.fn(), read: vi.fn() }, scenarioJobs: { submit } },
+        aiConfig: { get: async () => ({ revision: '4', effectiveSelections: [geminiCloudSelection] }) },
+      },
+      signal: new AbortController().signal,
+    } as unknown as NimiAppScope)
+    const cloudRequest = await checkNimiImageInput()
+    if (typeof cloudRequest === 'string') throw new Error(cloudRequest)
+    await new NimiChatModel(deps, cloudRequest).paint({ prompt: 'A skyline', num: 1, aspectRatio: '16:9' })
+    expect(submit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'image-generate',
+        aspectRatio: '16:9',
+        size: '',
+        negativePrompt: '',
+        quality: '',
+        style: '',
+      }),
+      { selection: { slotId: 'image', expectedRevision: '4' } }
+    )
   })
 
   it('stops a job accepted while the original session was being revoked', async () => {

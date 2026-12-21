@@ -123,8 +123,9 @@ import { ScalableIcon } from '../common/ScalableIcon'
 import Disclaimer from '../Disclaimer'
 import { ModelProviderIcon } from '../icons/ModelProviderIcon'
 import { chatSetupNeeded, isNimiManaged, nimiChatSettings } from '@shared/nimi/mode'
-import { getNimiShell } from '@nimiplatform/app-shell'
+import { getNimiShell, requireNimiRuntime } from '@nimiplatform/app-shell'
 import { checkNimiChatInput, isNimiChatConnected, NIMI_CHAT_SLOT_ID } from '@shared/nimi/model'
+import { NimiChatModelButton } from '@/nimi/NimiImageModelButton'
 import ModelSelectorV2 from '../ModelSelectorV2'
 import AgentModeButton from './AgentModeButton'
 import { FileMiniCard, getParserTypeLabel, ImageMiniCard } from './Attachments'
@@ -937,9 +938,16 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
 
     const handleSubmit = async (needGenerating = true, options: SubmitOptions = {}) => {
       if (isNimiManaged && !isNimiChatConnected()) {
-        getNimiShell()?.openCenter({ section: 'account' })
-        toastActions.add(t('Reconnect to Nimi to send this draft.'))
-        return
+        const chatFeature = t('Chat') || 'Chat'
+        const runtime = await requireNimiRuntime(
+          needGenerating
+            ? { feature: chatFeature, action: 'ai', slotId: NIMI_CHAT_SLOT_ID }
+            : { feature: chatFeature, action: 'storage' }
+        )
+        if (!runtime.ok || !isNimiChatConnected()) {
+          flushPreConstructedMessage()
+          return
+        }
       }
       if (chatSetup) return
       const submitAction = getSubmitAction({
@@ -988,6 +996,23 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
       try {
         if (isNimiManaged && needGenerating) {
           const text = latestInputRef.current
+          const chatFeature = t('Chat') || 'Chat'
+          const runtime = await requireNimiRuntime({
+            feature: chatFeature,
+            action: 'ai',
+            slotId: NIMI_CHAT_SLOT_ID,
+          })
+          // An edit or session switch during the check is a new draft.
+          if (
+            activeSubmitRef.current?.token !== submitAttempt ||
+            text !== latestInputRef.current ||
+            preConstructedMessage !== preConstructedMessageRef.current
+          )
+            return
+          if (!runtime.ok) {
+            flushPreConstructedMessage()
+            return
+          }
           const issue = await checkNimiChatInput(pictureKeys.length > 0)
           // An edit or session switch during the check is a new draft.
           if (
@@ -997,17 +1022,22 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
           )
             return
           if (issue) {
+            flushPreConstructedMessage()
             if (issue === 'connection') {
-              getNimiShell()?.openCenter({ section: 'account' })
-              toastActions.add(t('Reconnect to Nimi to send this draft.'))
+              await requireNimiRuntime({ feature: chatFeature, action: 'ai', slotId: NIMI_CHAT_SLOT_ID })
+            } else if (issue === 'image') {
+              toastActions.add(t('Choose a chat model that accepts images. Your draft is saved.'))
+              getNimiShell()?.openCenter({
+                section: 'models',
+                slotId: NIMI_CHAT_SLOT_ID,
+                prompt: { feature: chatFeature, action: 'models', slotId: NIMI_CHAT_SLOT_ID },
+              })
             } else {
-              flushPreConstructedMessage()
-              toastActions.add(
-                issue === 'image'
-                  ? t('Choose a chat model that accepts images. Your draft is saved.')
-                  : t('Please select a model')
-              )
-              getNimiShell()?.openCenter({ section: 'models', slotId: NIMI_CHAT_SLOT_ID })
+              getNimiShell()?.openCenter({
+                section: 'models',
+                slotId: NIMI_CHAT_SLOT_ID,
+                prompt: { feature: chatFeature, action: 'ai', slotId: NIMI_CHAT_SLOT_ID },
+              })
             }
             return
           }
@@ -2236,7 +2266,9 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
                   </Flex>
                 </TokenCountMenu>
 
-                {!isNimiManaged && (
+                {isNimiManaged ? (
+                  <NimiChatModelButton />
+                ) : (
                   <Box className="min-w-0 flex-1 justify-end max-w-[200px]">
                     <ModelSelectorV2
                       onSelect={handleSelectModel}

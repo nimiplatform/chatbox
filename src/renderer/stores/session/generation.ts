@@ -52,7 +52,7 @@ export async function retryFromLastToolCallAfterApiError(sessionId: string, mess
     return
   }
   if (isNimiManaged) {
-    if (!hasNimiChatConnection()) return
+    if (!(await hasNimiChatConnection())) return
     const session = (await rendererApplication.sessions.getSessionHeader(sessionId))?.header
     if (!session || !supportsSessionGeneration(session.type)) return
     if (!(await canGenerateNimiReply(sessionId, messageId, { action: 'retry-tool', session }))) return
@@ -115,7 +115,7 @@ async function generateReplyBelowWithoutSessionLock(sessionId: string, msgId: st
  * drains unsettled streams before dispatching.
  */
 export async function generateMore(sessionId: string, msgId: string) {
-  if (isNimiManaged && !hasNimiChatConnection()) return
+  if (isNimiManaged && !(await hasNimiChatConnection())) return
   const session = (await rendererApplication.sessions.getSessionHeader(sessionId))?.header ?? null
   if (!session || !supportsSessionGeneration(session.type)) {
     return
@@ -230,7 +230,7 @@ export async function regenerateInNewFork(sessionId: string, msg: Message) {
   // Every Reply Again surface (toolbar, long-press menu, swipe) lands here; a
   // repeated trigger while the session has generation work is dropped.
   return trySessionGenerationLock(sessionId, async () => {
-    if (isNimiManaged && !hasNimiChatConnection()) return
+    if (isNimiManaged && !(await hasNimiChatConnection())) return
     const session = (await rendererApplication.sessions.getSessionHeader(sessionId))?.header ?? null
     if (!(await guardSessionAction(sessionId, 'regenerate', {}, session))) {
       return

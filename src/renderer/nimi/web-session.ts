@@ -4,7 +4,9 @@ import {
   enterNimiWorkspace,
   requireNimiStorage,
   retireNimiWorkspace,
+  storageName,
 } from '@shared/nimi/workspace-storage'
+import { clearGuestDraft, handoffGuestDraftToWorkspace } from './guest-draft'
 
 export interface ChatboxWorkspaceGuardOptions {
   readonly reloadDocument?: () => void
@@ -47,6 +49,7 @@ export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOption
     },
     handleRevoked() {
       ready = false
+      clearGuestDraft()
       if (signedIn || workspaceEntered) {
         signedIn = false
         retireNimiWorkspace()
@@ -55,12 +58,18 @@ export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOption
       }
     },
     sync(snapshot: NimiAppSessionSnapshot, explicitScope?: NimiAppScope | null): boolean {
+      if (snapshot.pendingRevocation) {
+        this.handleRevoked()
+        return false
+      }
+
       const status = snapshot.identity.status
 
       if (status !== 'signed-in') {
         if (signedIn && (status === 'signed-out' || status === 'unavailable')) {
           signedIn = false
           retireNimiWorkspace()
+          clearGuestDraft()
         } else {
           clearActiveNimiScope()
         }
@@ -104,6 +113,16 @@ export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOption
         ready = false
         reloadDocument()
         return false
+      }
+
+      if (!workspaceEntered) {
+        handoffGuestDraftToWorkspace((prompt) => {
+          try {
+            localStorage.setItem(storageName('new-chat'), prompt)
+          } catch {
+            // Ignore localStorage quota/availability errors during draft handoff.
+          }
+        })
       }
 
       signedIn = true

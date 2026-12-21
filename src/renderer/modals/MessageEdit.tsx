@@ -226,7 +226,7 @@ const MessageEditModal = ({
       if (!msg) {
         return
       }
-      if (isNimiManaged && !hasNimiChatConnection()) return
+      if (isNimiManaged && !(await hasNimiChatConnection())) return
       // hideSaveAndResend only reflects the locks at modal-open; re-check with
       // live state so a generation started meanwhile still blocks the
       // regenerate-class action. Blocking keeps the modal open — the edit and

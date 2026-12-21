@@ -21,26 +21,11 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - "capacitor-stream-http"
   - "@nimiplatform/nimi-coding@0.7.1"
-  # App Tools 0.17.0-rc.1 requires image 1.16.1 and its platform binaries.
-  - "@nimiplatform/sdk@0.26.0-rc.1"
-  - "@nimiplatform/app-tools@0.17.0-rc.1"
-  - "@nimiplatform/sdk-adapter-vercel-ai@0.10.0-rc.1"
-  - "@nimiplatform/app-shell@0.26.0-rc.1"
-  - "@napi-rs/image-android-arm64@1.16.1"
-  - "@napi-rs/image-darwin-arm64@1.16.1"
-  - "@napi-rs/image-darwin-x64@1.16.1"
-  - "@napi-rs/image-freebsd-x64@1.16.1"
-  - "@napi-rs/image-linux-arm-gnueabihf@1.16.1"
-  - "@napi-rs/image-linux-arm64-gnu@1.16.1"
-  - "@napi-rs/image-linux-arm64-musl@1.16.1"
-  - "@napi-rs/image-linux-x64-gnu@1.16.1"
-  - "@napi-rs/image-linux-x64-musl@1.16.1"
-  - "@napi-rs/image-wasm32-wasi@1.16.1"
-  - "@napi-rs/image-win32-arm64-msvc@1.16.1"
-  - "@napi-rs/image-win32-ia32-msvc@1.16.1"
-  - "@napi-rs/image-win32-x64-msvc@1.16.1"
-  - "@napi-rs/image@1.16.1"
-  - "@napi-rs/wasm-runtime@1.3.0"
+  # App Tools 0.18.0 and public Nimi 0.27.0 / 0.11.0 packages.
+  - "@nimiplatform/sdk@0.27.0"
+  - "@nimiplatform/app-tools@0.18.0"
+  - "@nimiplatform/sdk-adapter-vercel-ai@0.11.0"
+  - "@nimiplatform/app-shell@0.27.0"
 
 # epub falls back to its pure-JavaScript adm-zip implementation when this
 # deprecated native optional dependency is unavailable.

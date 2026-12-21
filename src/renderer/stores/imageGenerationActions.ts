@@ -135,7 +135,7 @@ export async function startImageGeneration(
   params: GenerateImageParams,
   options: StartImageGenerationOptions = {}
 ): Promise<ImageGenerationHandle> {
-  if (isNimiManaged) requireImageConnection(options.interactive !== false)
+  if (isNimiManaged) await requireImageConnection(options.interactive !== false)
   const handle = await getImageGenerationService().start(params, { interactive: true, ...options })
   imageGenerationStore.getState().setCurrentRecordId(handle.recordId)
   return handle
@@ -168,7 +168,7 @@ export function resumeGeneration(recordId: string): Promise<ImageGeneration | nu
 
 export async function retryGeneration(recordId: string): Promise<void> {
   try {
-    if (isNimiManaged) requireImageConnection(true)
+    if (isNimiManaged) await requireImageConnection(true)
     await getImageGenerationService().retry(recordId, { interactive: true })
   } catch (error) {
     if (!(error instanceof Error && error.name === 'AbortError')) throw error

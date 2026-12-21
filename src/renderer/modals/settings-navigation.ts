@@ -1,4 +1,4 @@
-import { getNimiShell } from '@nimiplatform/app-shell'
+import { getNimiShell, requireNimiRuntime } from '@nimiplatform/app-shell'
 import { isNimiManaged } from '@shared/nimi/mode'
 import { getThemeDesign } from '@/hooks/useAppTheme'
 import { navigateToDynamicPath, router } from '@/router'
@@ -6,7 +6,11 @@ import { navigateToDynamicPath, router } from '@/router'
 export function navigateToSettings(path?: string) {
   if (isNimiManaged && path && /^\/?(?:provider|default-models)(?:\/|$)/.test(path)) {
     const shell = getNimiShell()
-    shell?.openCenter(shell.scope && !shell.scope.signal.aborted ? { section: 'models' } : { section: 'account' })
+    if (shell?.scope && !shell.scope.signal.aborted) {
+      shell.openCenter({ section: 'models' })
+    } else {
+      void requireNimiRuntime({ feature: 'Models', action: 'models' })
+    }
     return
   }
   if (window.matchMedia(`(max-width:${getThemeDesign('light', 'en').breakpoints?.values?.sm || 640}px)`).matches) {

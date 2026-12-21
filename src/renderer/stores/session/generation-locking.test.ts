@@ -31,6 +31,7 @@ const nimi = vi.hoisted(() => ({
   managed: false,
   connected: true,
   openCenter: vi.fn(),
+  requireNimiRuntime: vi.fn(),
   checkInput: vi.fn(),
   readContext: vi.fn(),
   retryTool: vi.fn(),
@@ -45,7 +46,10 @@ vi.mock('@shared/nimi/model', () => ({
   checkNimiChatInput: nimi.checkInput,
   NIMI_CHAT_SLOT_ID: 'main',
 }))
-vi.mock('@nimiplatform/app-shell', () => ({ getNimiShell: () => ({ openCenter: nimi.openCenter }) }))
+vi.mock('@nimiplatform/app-shell', () => ({
+  getNimiShell: () => ({ openCenter: nimi.openCenter }),
+  requireNimiRuntime: nimi.requireNimiRuntime,
+}))
 vi.mock('@/stores/uiStore', () => ({ uiStore: { getState: () => ({ sessionKnowledgeBaseMap: {} }) } }))
 vi.mock('@/stores/toastActions', () => ({ add: vi.fn() }))
 vi.mock('@/i18n', () => ({ default: { t: (key: string) => key } }))
@@ -121,6 +125,7 @@ describe('generation entry-point locking', () => {
     vi.clearAllMocks()
     nimi.managed = false
     nimi.connected = true
+    nimi.requireNimiRuntime.mockReset().mockResolvedValue({ ok: true, scope: {} })
     resetSessionGenerationLocksForTests()
     generationRuntime.dispose()
     getSessionMock
@@ -153,19 +158,39 @@ describe('generation entry-point locking', () => {
       ? regenerateInNewFork('session-1', message('assistant-1'))
       : generateMore('session-1', 'user-1')
     nimi.connected = false
+    nimi.requireNimiRuntime.mockResolvedValueOnce({
+      ok: false,
+      reason: 'disconnected',
+      reasonCode: 'NIMI_CONNECTION_REQUIRED',
+      prompted: true,
+    })
     await run()
-    expect(nimi.openCenter).toHaveBeenLastCalledWith({ section: 'account' })
+    expect(nimi.requireNimiRuntime).toHaveBeenLastCalledWith({ feature: 'Chat', action: 'storage' })
     expect(getSessionMock).not.toHaveBeenCalled()
     nimi.connected = true
-    nimi.checkInput.mockResolvedValueOnce('model').mockResolvedValueOnce('image')
+    nimi.requireNimiRuntime
+      .mockResolvedValueOnce({
+        ok: false,
+        reason: 'slot-unconfigured',
+        reasonCode: 'NIMI_CONNECTION_REQUIRED',
+        prompted: true,
+        slotId: 'main',
+      })
+      .mockResolvedValue({ ok: true, scope: {} })
+    nimi.checkInput.mockResolvedValueOnce('image')
     await run()
+    expect(nimi.requireNimiRuntime).toHaveBeenLastCalledWith({ feature: 'Chat', action: 'ai', slotId: 'main' })
     await run()
     expect(nimi.readContext).toHaveBeenCalledWith(expect.objectContaining({
       targetMessageId: action === 'retry' ? 'assistant-1' : 'user-1',
       includeTarget: action === 'reply-below',
     }))
     expect(nimi.checkInput).toHaveBeenCalledWith(true)
-    expect(nimi.openCenter).toHaveBeenLastCalledWith({ section: 'models', slotId: 'main' })
+    expect(nimi.openCenter).toHaveBeenLastCalledWith({
+      section: 'models',
+      slotId: 'main',
+      prompt: { feature: 'Chat', action: 'models', slotId: 'main' },
+    })
     expect(executeStructureCommandMock).not.toHaveBeenCalled()
     expect(insertMessageAfterMock).not.toHaveBeenCalled()
     expect(orchestrateGenerationMock).not.toHaveBeenCalled()
@@ -183,7 +208,11 @@ describe('generation entry-point locking', () => {
     const retry = () => retryFromLastToolCallAfterApiError('session-1', 'assistant-1', 'call-1')
     await retry()
     expect(nimi.readContext).toHaveBeenCalledWith(expect.objectContaining({ includeTarget: true }))
-    expect(nimi.openCenter).toHaveBeenCalledWith({ section: 'models', slotId: 'main' })
+    expect(nimi.openCenter).toHaveBeenCalledWith({
+      section: 'models',
+      slotId: 'main',
+      prompt: { feature: 'Chat', action: 'ai', slotId: 'main' },
+    })
     expect(nimi.retryTool).not.toHaveBeenCalled()
     await retry()
     expect(nimi.retryTool).toHaveBeenCalledWith('session-1', 'assistant-1', 'call-1')

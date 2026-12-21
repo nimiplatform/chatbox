@@ -1,5 +1,6 @@
 import { storageName } from '@shared/nimi/workspace-storage'
 import { isNimiManaged, nimiChatSettings } from '@shared/nimi/mode'
+import { clearPendingGuestSystemPrompt, getPendingGuestSystemPrompt } from '@/nimi/guest-draft'
 import NiceModal from '@ebay/nice-modal-react'
 import { ActionIcon, Avatar, Box, Divider, Flex, ScrollArea, Space, Stack, Text } from '@mantine/core'
 import {
@@ -99,7 +100,17 @@ function Index() {
       : lastUsedModelStore.getState().chat || resolveChatboxLicenseDefaultModel(settings)
     return { id: 'new', name: 'Untitled', type: 'chat', threadName: '', settings: { ...model } }
   })
-  const [systemPrompt, setSystemPrompt] = useState(() => settingsStore.getState().defaultPrompt || '')
+  const [hasCarriedGuestTemplate, setHasCarriedGuestTemplate] = useState(
+    () => isNimiManaged && Boolean(getPendingGuestSystemPrompt())
+  )
+  const [systemPrompt, setSystemPrompt] = useState(
+    () => (isNimiManaged ? getPendingGuestSystemPrompt() : null) || settingsStore.getState().defaultPrompt || ''
+  )
+  useEffect(() => {
+    if (isNimiManaged && getPendingGuestSystemPrompt() !== null) {
+      clearPendingGuestSystemPrompt()
+    }
+  }, [])
   const [hasCompletedFirstSuccessfulChat, setHasCompletedFirstSuccessfulChat] = useState<boolean | null>(null)
   const [forceShowNewUserScenarioCards, setForceShowNewUserScenarioCards] = useState(
     getForceShowNewUserScenarioCardsFlag
@@ -493,6 +504,37 @@ function Index() {
             showCopilotsInNewSession && (
               <CopilotPicker onSelect={(copilot) => setSession((old) => ({ ...old, copilotId: copilot?.id }))} />
             )
+          )}
+          {!session.copilotId && hasCarriedGuestTemplate && systemPrompt && (
+            <Box>
+              <Flex
+                align="center"
+                justify="space-between"
+                gap="xs"
+                className={paddedContentColumnClassName(widthFull)}
+              >
+                <Text
+                  size="xs"
+                  c="chatbox-secondary"
+                  className="min-w-0 flex-1 cursor-pointer truncate"
+                  onClick={() => void onClickSessionSettings()}
+                >
+                  {systemPrompt}
+                </Text>
+                <ActionIcon
+                  size={24}
+                  variant="subtle"
+                  c="chatbox-tertiary"
+                  aria-label={t('Clear')}
+                  onClick={() => {
+                    setHasCarriedGuestTemplate(false)
+                    setSystemPrompt(settingsStore.getState().defaultPrompt || '')
+                  }}
+                >
+                  <ScalableIcon icon={IconX} size={16} />
+                </ActionIcon>
+              </Flex>
+            </Box>
           )}
 
           <Box className="relative">

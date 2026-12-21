@@ -1,5 +1,6 @@
 import { storageName } from '@shared/nimi/workspace-storage'
 import { isNimiManaged } from '@shared/nimi/mode'
+import { hasGuestDraftHandoff } from '@/nimi/guest-draft'
 import NiceModal from '@ebay/nice-modal-react'
 import {
   Button,
@@ -286,6 +287,9 @@ function Root() {
 
   useEffect(() => {
     if (startupPathname.current !== '/') return
+    if (isNimiManaged && hasGuestDraftHandoff()) {
+      return
+    }
     if (shouldSkipOnboardingGuide(getRendererDevLaunchOptions())) {
       return
     }

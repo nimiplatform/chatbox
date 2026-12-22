@@ -65,10 +65,10 @@ export function requireActiveNimiScope(): NimiAppScope {
 
 export function enterNimiWorkspace(
   scope: NimiAppScope,
-  identity?: { readonly viewKey?: string; readonly signal?: AbortSignal }
+  identity: { readonly viewKey: string; readonly signal: AbortSignal }
 ): boolean {
-  const ownerKey = (identity?.viewKey || scope.viewKey || '').trim()
-  if (!ownerKey || scope.signal.aborted || identity?.signal?.aborted) {
+  const ownerKey = identity.viewKey
+  if (scope.signal.aborted || identity.signal.aborted) {
     return false
   }
   if (retired) {
@@ -79,12 +79,9 @@ export function enterNimiWorkspace(
       retireNimiWorkspace()
       return false
     }
-    if (activeIdentitySignal && identity?.signal && activeIdentitySignal !== identity.signal) {
+    if (activeIdentitySignal !== identity.signal) {
       retireNimiWorkspace()
       return false
-    }
-    if (!activeIdentitySignal && identity?.signal) {
-      activeIdentitySignal = identity.signal
     }
     if (activeScope !== scope) {
       activeScope = scope
@@ -95,7 +92,7 @@ export function enterNimiWorkspace(
 
   nimiStorageRequired = true
   activeOwnerKey = ownerKey
-  activeIdentitySignal = identity?.signal ?? null
+  activeIdentitySignal = identity.signal
   activeScope = scope
   scopeGeneration += 1
   return true

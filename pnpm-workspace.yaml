@@ -21,11 +21,11 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExclude:
   - "capacitor-stream-http"
   - "@nimiplatform/nimi-coding@0.7.1"
-  # App Tools 0.18.0 and public Nimi 0.27.0 / 0.11.0 packages.
-  - "@nimiplatform/sdk@0.27.0"
-  - "@nimiplatform/app-tools@0.18.0"
+  # Exact public Nimi versions within the seven-day window.
+  - "@nimiplatform/sdk@0.27.1"
+  - "@nimiplatform/app-tools@0.18.1"
   - "@nimiplatform/sdk-adapter-vercel-ai@0.11.0"
-  - "@nimiplatform/app-shell@0.27.0"
+  - "@nimiplatform/app-shell@0.28.0"
 
 # epub falls back to its pure-JavaScript adm-zip implementation when this
 # deprecated native optional dependency is unavailable.

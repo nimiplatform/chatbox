@@ -1,4 +1,4 @@
-import type { NimiAppScope, NimiAppSessionSnapshot } from '@nimiplatform/app-shell'
+import type { NimiAppSessionSnapshot } from '@nimiplatform/app-shell'
 import {
   clearActiveNimiScope,
   enterNimiWorkspace,
@@ -13,22 +13,8 @@ export interface ChatboxWorkspaceGuardOptions {
 }
 
 export interface ChatboxWorkspaceGuard {
-  sync(snapshot: NimiAppSessionSnapshot, scope?: NimiAppScope | null): boolean
-  handleRevoked(): void
+  sync(snapshot: NimiAppSessionSnapshot): boolean
   isReady(): boolean
-}
-
-function resolveSnapshotScope(
-  snapshot: NimiAppSessionSnapshot,
-  explicitScope?: NimiAppScope | null
-): NimiAppScope | null {
-  if (explicitScope !== undefined) {
-    return explicitScope
-  }
-  if (snapshot.runtime.status === 'connected') {
-    return snapshot.runtime.scope
-  }
-  return snapshot.webView?.scope ?? null
 }
 
 export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOptions = {}): ChatboxWorkspaceGuard {
@@ -37,85 +23,45 @@ export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOption
   requireNimiStorage(true)
   const reloadDocument = options.reloadDocument ?? (() => location.replace(`${location.origin}/`))
 
-  let signedIn = false
-  let workspaceEntered = false
-  let activeIdentityViewKey: string | null = null
-  let activeIdentitySignal: AbortSignal | null = null
+  let activeViewKey: string | null = null
+  let activeIdentity: AbortSignal | null = null
   let ready = false
 
   return {
     isReady() {
       return ready
     },
-    handleRevoked() {
-      ready = false
-      clearGuestDraft()
-      if (signedIn || workspaceEntered) {
-        signedIn = false
-        retireNimiWorkspace()
-      } else {
-        clearActiveNimiScope()
-      }
-    },
-    sync(snapshot: NimiAppSessionSnapshot, explicitScope?: NimiAppScope | null): boolean {
-      if (snapshot.pendingRevocation) {
-        this.handleRevoked()
-        return false
-      }
-
-      const status = snapshot.identity.status
-
-      if (status !== 'signed-in') {
-        if (signedIn && (status === 'signed-out' || status === 'unavailable')) {
-          signedIn = false
+    sync({ identity, view, revoked }: NimiAppSessionSnapshot): boolean {
+      if (revoked || identity.status !== 'signed-in' || identity.signal.aborted || !view) {
+        if (ready || revoked) {
           retireNimiWorkspace()
           clearGuestDraft()
-        } else {
-          clearActiveNimiScope()
         }
         ready = false
         return false
       }
 
-      if (snapshot.identity.signal.aborted) {
-        clearActiveNimiScope()
-        ready = false
-        return false
-      }
-
-      const identityViewKey = snapshot.identity.viewKey
-      const identitySignal = snapshot.identity.signal
-      if (
-        activeIdentityViewKey !== null &&
-        (activeIdentityViewKey !== identityViewKey || activeIdentitySignal !== identitySignal)
-      ) {
-        signedIn = false
+      if (activeViewKey !== null && (view.viewKey !== activeViewKey || activeIdentity !== identity.signal)) {
         ready = false
         retireNimiWorkspace()
         reloadDocument()
         return false
       }
 
-      const scope = resolveSnapshotScope(snapshot, explicitScope)
+      const { scope } = view
       if (!scope || scope.signal.aborted) {
+        // Keep the same view mounted without an active storage or AI handle.
         clearActiveNimiScope()
-        if (!workspaceEntered) {
-          ready = false
-          return false
-        }
-        // Keep the current signed-in view mounted across a transient runtime
-        // disconnect while storage remains closed (zero IndexedDB fallback).
         return ready
       }
 
-      if (!enterNimiWorkspace(scope, { viewKey: identityViewKey, signal: identitySignal })) {
-        // Module-level repositories from a retired or different owner must never be reused.
+      if (!enterNimiWorkspace(scope, { viewKey: view.viewKey, signal: identity.signal })) {
         ready = false
         reloadDocument()
         return false
       }
 
-      if (!workspaceEntered) {
+      if (activeViewKey === null) {
         handoffGuestDraftToWorkspace((prompt) => {
           try {
             localStorage.setItem(storageName('new-chat'), prompt)
@@ -125,10 +71,8 @@ export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOption
         })
       }
 
-      signedIn = true
-      workspaceEntered = true
-      activeIdentityViewKey = identityViewKey
-      activeIdentitySignal = identitySignal
+      activeViewKey = view.viewKey
+      activeIdentity = identity.signal
       ready = true
       return true
     },

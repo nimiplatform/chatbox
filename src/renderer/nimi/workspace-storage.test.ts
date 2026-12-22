@@ -13,7 +13,7 @@ async function openDocument(backend?: MockNimiStorageBackend) {
   vi.stubGlobal('__NIMI_APP_WEB_CONFIG__', backend ? {} : undefined)
   const owner = await import('@shared/nimi/workspace-storage')
   if (backend) {
-    expect(owner.enterNimiWorkspace(backend.scope)).toBe(true)
+    expect(owner.enterNimiWorkspace(backend.scope, backend.scope)).toBe(true)
   }
   await import('@/platform')
   const { default: WebPlatform } = await import('@/platform/web_platform')
@@ -42,7 +42,7 @@ it('keeps non-Nimi data and two Nimi accounts separate, and reopens the first ac
 
   alice.owner.retireNimiWorkspace()
   expect(() => alice.owner.storageName('test-draft')).toThrow(/Sign in/)
-  expect(alice.owner.enterNimiWorkspace(bobBackend.scope)).toBe(false)
+  expect(alice.owner.enterNimiWorkspace(bobBackend.scope, bobBackend.scope)).toBe(false)
 
   const bob = await openDocument(bobBackend)
   expect(await bob.sessions.getById(id)).toBeNull()

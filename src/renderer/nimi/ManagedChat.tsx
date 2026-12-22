@@ -1,15 +1,14 @@
-import { type NimiAppSessionSnapshot, type NimiShellEvents, waitForNimiShell } from '@nimiplatform/app-shell'
+import { type NimiAppSessionSnapshot, waitForNimiShell } from '@nimiplatform/app-shell'
 import { setNimiChatScope } from '@shared/nimi/model'
 import { clearActiveNimiScope } from '@shared/nimi/workspace-storage'
 import { type ReactNode, useEffect, useState } from 'react'
 import { GuestComposer } from './GuestComposer'
-import { clearGuestDraft } from './guest-draft'
 import { createChatboxWorkspaceGuard } from './web-session'
 
 type ManagedView = 'loading' | 'guest' | 'ready' | 'revoked' | 'failed'
 
 function shouldShowGuestComposer(snapshot: NimiAppSessionSnapshot, accessMode?: string): boolean {
-  if (accessMode === 'auth-required' || snapshot.pendingRevocation) {
+  if (accessMode === 'auth-required') {
     return false
   }
   if (snapshot.identity.status === 'checking') {
@@ -37,59 +36,19 @@ export default function ManagedChat({ children }: { children: ReactNode }) {
       .then((shell) => {
         if (signal.aborted) return
         const guard = createChatboxWorkspaceGuard()
-        let revokedLocked = false
-        const sync = (scope = shell.scope) => {
+        const sync = () => {
           const snapshot = shell.snapshot
-          const ready = guard.sync(snapshot, scope)
+          const ready = guard.sync(snapshot)
+          const scope = snapshot.view?.scope
           setNimiChatScope(ready && scope && !scope.signal.aborted ? scope : null)
-          if (ready) {
-            revokedLocked = false
-            setView('ready')
-            return
-          }
-          if (snapshot.pendingRevocation) {
-            revokedLocked = true
-            setView('revoked')
-            return
-          }
-          if (snapshot.runtime.status === 'disconnected' && snapshot.runtime.reason === 'signed-out') {
-            revokedLocked = false
-          }
-          if (revokedLocked) {
-            setView('revoked')
-            return
-          }
-          setView(shouldShowGuestComposer(snapshot, shell.bootstrap?.accessMode) ? 'guest' : 'loading')
-        }
-        const refresh = () => sync()
-        const changeScope = (event: NimiShellEvents['nimi:scope-change']) => {
-          const { scope, retained, reason } = event.detail
-          if (reason === 'revoked') {
-            revoke()
-            return
-          }
-          if (reason === 'signed-out' && !shell.snapshot.pendingRevocation) {
-            revokedLocked = false
-            if (!retained) {
-              clearGuestDraft()
-            }
-          } else if (reason === 'connected') {
-            revokedLocked = false
-          }
-          sync(scope)
-        }
-        const revoke = () => {
-          revokedLocked = true
-          setNimiChatScope(null)
-          guard.handleRevoked()
-          setView('revoked')
+          if (snapshot.revoked) setView('revoked')
+          else if (ready) setView('ready')
+          else setView(shouldShowGuestComposer(snapshot, shell.bootstrap.accessMode) ? 'guest' : 'loading')
         }
 
-        shell.addEventListener('nimi:ready', refresh, { signal })
-        shell.addEventListener('nimi:scope-change', changeScope, { signal })
-        shell.addEventListener('nimi:state-change', refresh, { signal })
-        shell.addEventListener('nimi:disconnected', refresh, { signal })
-        shell.addEventListener('nimi:revoked', revoke, { signal })
+        shell.addEventListener('nimi:scope-change', sync, { signal })
+        shell.addEventListener('nimi:state-change', sync, { signal })
+        shell.addEventListener('nimi:revoked', sync, { signal })
         sync()
       })
       .catch(() => {

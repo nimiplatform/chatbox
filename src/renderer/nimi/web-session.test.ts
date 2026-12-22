@@ -6,7 +6,7 @@ import { createMockNimiScope } from './mock-nimi-storage'
 function snapshotFor(
   identity: NimiAppSessionSnapshot['identity'],
   runtime: NimiAppSessionSnapshot['runtime'] = { status: 'disconnected' },
-  webView: NimiAppSessionSnapshot['webView'] = null
+  view: NimiAppSessionSnapshot['view'] = null
 ): NimiAppSessionSnapshot {
   return {
     identity,
@@ -14,7 +14,9 @@ function snapshotFor(
     busy: 'none',
     issue: null,
     pendingRevocation: false,
-    webView,
+    revoked: false,
+    webView: null,
+    view,
   }
 }
 
@@ -52,8 +54,7 @@ describe('Chatbox Nimi shell workspace guard', () => {
           user: { displayName: 'Alice', handle: '@alice', avatarUrl: null },
           viewKey: 'desktop-alice',
           signal: aliceIdentitySignal,
-        }),
-        null
+        })
       )
     ).toBe(false)
     expect(() => storage.requireActiveNimiScope()).toThrow(/Sign in/)
@@ -69,9 +70,9 @@ describe('Chatbox Nimi shell workspace guard', () => {
             viewKey: 'desktop-alice',
             signal: aliceIdentitySignal,
           },
-          { status: 'connected', scope: aliceBackend.scope }
-        ),
-        aliceBackend.scope
+          { status: 'connected', scope: aliceBackend.scope },
+          { viewKey: aliceBackend.scope.viewKey, scope: aliceBackend.scope }
+        )
       )
     ).toBe(true)
 
@@ -95,9 +96,9 @@ describe('Chatbox Nimi shell workspace guard', () => {
             viewKey: 'desktop-alice',
             signal: aliceIdentitySignal,
           },
-          { status: 'recovering' }
-        ),
-        null
+          { status: 'recovering' },
+          { viewKey: 'desktop-alice', scope: null }
+        )
       )
     ).toBe(true)
     await expect(platform.getStoreValue('settings')).rejects.toThrow(/Sign in/)
@@ -116,9 +117,9 @@ describe('Chatbox Nimi shell workspace guard', () => {
             viewKey: 'desktop-alice',
             signal: aliceIdentitySignal,
           },
-          { status: 'connected', scope: aliceReconnectedScope }
-        ),
-        aliceReconnectedScope
+          { status: 'connected', scope: aliceReconnectedScope },
+          { viewKey: aliceReconnectedScope.viewKey, scope: aliceReconnectedScope }
+        )
       )
     ).toBe(true)
     expect(await platform.getStoreValue('settings')).toEqual({ theme: 'dark', owner: 'alice' })
@@ -135,9 +136,9 @@ describe('Chatbox Nimi shell workspace guard', () => {
             viewKey: 'desktop-bob',
             signal: bobIdentitySignal,
           },
-          { status: 'connected', scope: bobBackend.scope }
-        ),
-        bobBackend.scope
+          { status: 'connected', scope: bobBackend.scope },
+          { viewKey: bobBackend.scope.viewKey, scope: bobBackend.scope }
+        )
       )
     ).toBe(false)
     expect(reloadDocument).toHaveBeenCalledTimes(1)
@@ -198,14 +199,30 @@ describe('Chatbox Nimi shell workspace guard', () => {
             viewKey: 'web-identity-2',
             signal: new AbortController().signal,
           },
-          { status: 'connected', scope: bobBackend.scope }
+          { status: 'connected', scope: bobBackend.scope },
+          { viewKey: bobBackend.scope.viewKey, scope: bobBackend.scope }
         )
       )
     ).toBe(false)
     expect(reloadDocument).toHaveBeenCalledTimes(1)
   })
 
-  it('retires workspace immediately on handleRevoked()', async () => {
+  it('never derives a workspace from a live transport and retires on same-account view replacement', async () => {
+    const { createChatboxWorkspaceGuard } = await import('./web-session')
+    const storage = await import('@shared/nimi/workspace-storage')
+    const reloadDocument = vi.fn()
+    const guard = createChatboxWorkspaceGuard({ reloadDocument })
+    const { scope } = createMockNimiScope('connection-1')
+    const identity = { status: 'signed-in' as const, user: null, viewKey: 'alice', signal: new AbortController().signal }
+    const snapshot = snapshotFor(identity, { status: 'connected', scope })
+    expect(guard.sync(snapshot)).toBe(false)
+    expect(guard.sync({ ...snapshot, view: { viewKey: 'pc-1', scope } })).toBe(true)
+    expect(guard.sync({ ...snapshot, view: { viewKey: 'pc-2', scope } })).toBe(false)
+    expect(storage.getActiveNimiScope()).toBeNull()
+    expect(reloadDocument).toHaveBeenCalledOnce()
+  })
+
+  it('retires workspace immediately when the shell snapshot is revoked', async () => {
     const { createChatboxWorkspaceGuard } = await import('./web-session')
     const storage = await import('@shared/nimi/workspace-storage')
 
@@ -222,12 +239,13 @@ describe('Chatbox Nimi shell workspace guard', () => {
             viewKey: 'desktop-revoke-1',
             signal,
           },
-          { status: 'connected', scope: backend.scope }
+          { status: 'connected', scope: backend.scope },
+          { viewKey: backend.scope.viewKey, scope: backend.scope }
         )
       )
     ).toBe(true)
 
-    guard.handleRevoked()
+    guard.sync({ ...snapshotFor({ status: 'signed-out' }), revoked: true })
     expect(guard.isReady()).toBe(false)
     expect(storage.getActiveNimiScope()).toBeNull()
     expect(() => storage.requireActiveNimiScope()).toThrow(/Sign in/)

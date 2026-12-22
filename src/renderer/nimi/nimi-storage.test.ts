@@ -205,7 +205,7 @@ describe('Chatbox Nimi Runtime-mediated storage adapters', () => {
       await import('@/platform')
       const { default: WebPlatform } = await import('@/platform/web_platform')
       workspace.requireNimiStorage(true)
-      expect(workspace.enterNimiWorkspace(backend.scope)).toBe(true)
+      expect(workspace.enterNimiWorkspace(backend.scope, backend.scope)).toBe(true)
       return new WebPlatform()
     }
 

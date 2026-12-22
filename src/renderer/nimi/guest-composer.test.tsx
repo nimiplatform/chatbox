@@ -38,15 +38,17 @@ class FakeNimiShell extends EventTarget {
 function makeSnapshot(
   identity: NimiAppSessionSnapshot['identity'],
   runtime: NimiAppSessionSnapshot['runtime'] = { status: 'disconnected' },
-  extra: Partial<Pick<NimiAppSessionSnapshot, 'pendingRevocation' | 'webView'>> = {}
+  extra: Partial<Pick<NimiAppSessionSnapshot, 'revoked' | 'view'>> = {}
 ): NimiAppSessionSnapshot {
   return {
     identity,
     runtime,
     busy: 'none',
     issue: null,
-    pendingRevocation: extra.pendingRevocation ?? false,
-    webView: extra.webView ?? null,
+    pendingRevocation: false,
+    webView: null,
+    revoked: extra.revoked ?? false,
+    view: extra.view ?? null,
   }
 }
 
@@ -62,6 +64,18 @@ describe('ManagedChat guest-preview composition and session lifecycle', () => {
     vi.resetModules()
     sessionStorage.clear()
     localStorage.clear()
+  })
+
+  it('does not expose the composer when the initial snapshot is already revoked', async () => {
+    const fakeShell = new FakeNimiShell(makeSnapshot({ status: 'signed-out' }, { status: 'disconnected' }, { revoked: true }))
+    shellMocks.shell = fakeShell
+    const { default: ManagedChat } = await import('./ManagedChat')
+    await act(async () => { render(<ManagedChat>Private history</ManagedChat>) })
+    expect(screen.queryByTestId('chatbox-guest-composer')).toBeNull()
+    expect(screen.queryByText('Private history')).toBeNull()
+    fakeShell.snapshot = makeSnapshot({ status: 'signed-out' })
+    act(() => { fakeShell.dispatchEvent(new Event('nimi:state-change')) })
+    await screen.findByTestId('chatbox-guest-composer')
   })
 
   it('lets guests compose a prompt and edit a prompt template without auto-opening Nimi Center, preserves input on cancel, and hands off on sign-in without auto-sending', async () => {
@@ -131,7 +145,7 @@ describe('ManagedChat guest-preview composition and session lifecycle', () => {
         signal: aliceSignal,
       },
       { status: 'connected', scope: alice.scope },
-      { webView: { viewKey: 'guest-to-alice', scope: alice.scope } }
+      { view: { viewKey: 'guest-to-alice', scope: alice.scope } }
     )
 
     act(() => {
@@ -163,7 +177,7 @@ describe('ManagedChat guest-preview composition and session lifecycle', () => {
           signal: aliceSignal,
         },
         { status: 'connected', scope: alice.scope },
-        { webView: { viewKey: 'alice-session', scope: alice.scope } }
+        { view: { viewKey: 'alice-session', scope: alice.scope } }
       ),
       'guest-preview'
     )
@@ -194,7 +208,7 @@ describe('ManagedChat guest-preview composition and session lifecycle', () => {
         signal: aliceSignal,
       },
       { status: 'recovering' },
-      { webView: { viewKey: 'alice-session', scope: null } }
+      { view: { viewKey: 'alice-session', scope: null } }
     )
     act(() => {
       fakeShell.dispatchEvent(
@@ -224,10 +238,11 @@ describe('ManagedChat guest-preview composition and session lifecycle', () => {
     expect(guestDraft.readGuestDraft()).toEqual({ prompt: '', systemPrompt: '' })
     expect(() => storage.requireActiveNimiScope()).toThrow(/Sign in/)
 
-    // Revocation + paired scope-change(revoked) + state-change(pendingRevocation: false) stays hidden under shell revocation lock.
+    // Revocation + paired scope-change(revoked) + state-change(revoked: true) stays hidden under shell revocation lock.
     fakeShell.snapshot = makeSnapshot(
       { status: 'signed-out' },
       { status: 'disconnected' },
+      { revoked: true }
     )
     act(() => {
       fakeShell.dispatchEvent(new CustomEvent('nimi:revoked', { detail: { reasonCode: 'RUNTIME_CLIENT_SOURCE_PAUSED' } }))

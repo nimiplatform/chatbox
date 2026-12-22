@@ -29,7 +29,9 @@ function managedDocument(): Plugin {
           .replace('%VIEWPORT_CONTENT%', 'width=device-width, initial-scale=1')
           .replace(/<title>.*?<\/title>/, '<title>Chatbox</title>')
           .replace(/<meta\s+name="description"[^>]*>/, '')
-          .replace(/<!-- standalone analytics -->[\s\S]*?<!-- \/standalone analytics -->/, '')
+          .replace(/<!-- standalone startup -->[\s\S]*?<!-- \/standalone startup -->/, '')
+          // Vite bundles the theme initializer ahead of the renderer in the external entry.
+          .replace('<script data-initial-theme>', '<script type="module">')
           .replace(/<script\b[^>]*\bsrc="https:\/\/[^"]+"[^>]*>\s*<\/script>/g, '')
           .replace(
             '<head>',

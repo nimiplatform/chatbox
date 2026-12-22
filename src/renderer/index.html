@@ -16,6 +16,7 @@
     <link rel="apple-touch-icon" href="/logo192.png" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <title>Chatbox Web App: AI Chat Online with GPT, Claude &amp; More</title>
+    <!-- standalone startup -->
     <script>
       // The source HTML is a Vite entry and cannot run when opened as file:// in a browser.
       // Electron also loads this file through file://, so its preload bridge must bypass this guard.
@@ -32,7 +33,6 @@
         })
       }
     </script>
-    <!-- standalone analytics -->
     <script
       async
       src="https://www.googletagmanager.com/gtag/js?id=G-B365F44W6E"
@@ -59,8 +59,8 @@
 
       // gtag('config', 'G-B365F44W6E');
     </script>
-    <!-- /standalone analytics -->
-    <script>
+    <!-- /standalone startup -->
+    <script data-initial-theme>
       var initialTheme = localStorage.getItem("initial-theme");
       if (initialTheme === "light" || initialTheme === "dark") {
         document.documentElement.setAttribute("data-theme", initialTheme);

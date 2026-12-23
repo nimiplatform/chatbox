@@ -2,6 +2,7 @@ import { storageName } from '@shared/nimi/workspace-storage'
 import { useAtomValue } from 'jotai'
 import { debounce } from 'lodash'
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { getGuestDraftRecovery } from '@/nimi/guest-draft'
 import { currentSessionIdAtom } from '@/stores/atoms/sessionAtoms'
 
 const DEFAULT_OPTIONS = { saveDraft: true, timeout: 300, isNewSession: false }
@@ -21,11 +22,18 @@ export function useMessageInput(initialMessage = '', _options: Partial<Options> 
   }, [currentSessionId, options.isNewSession])
 
   const restoreDraft = useCallback(() => {
-    const draft = localStorage.getItem(draftStorageKey)
+    let draft: string | null
+    try {
+      draft = localStorage.getItem(draftStorageKey)
+    } catch (error) {
+      // A denied storage read during sign-in must not unmount the recovery panel.
+      if (options.isNewSession && getGuestDraftRecovery()?.reason === 'storage') return
+      throw error
+    }
     if (!draft) return
     _setMessageInput(draft)
     draftRef.current = draft
-  }, [draftStorageKey])
+  }, [draftStorageKey, options.isNewSession])
 
   const _debouncedStoreDraft = useMemo(
     () =>

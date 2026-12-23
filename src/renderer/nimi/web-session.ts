@@ -42,6 +42,7 @@ export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOption
       }
 
       if (activeViewKey !== null && (view.viewKey !== activeViewKey || activeIdentity !== identity.signal)) {
+        if (ready) clearGuestDraft()
         ready = false
         retireNimiWorkspace()
         reloadDocument()
@@ -62,13 +63,7 @@ export function createChatboxWorkspaceGuard(options: ChatboxWorkspaceGuardOption
       }
 
       if (activeViewKey === null) {
-        handoffGuestDraftToWorkspace((prompt) => {
-          try {
-            localStorage.setItem(storageName('new-chat'), prompt)
-          } catch {
-            // Ignore localStorage quota/availability errors during draft handoff.
-          }
-        })
+        handoffGuestDraftToWorkspace(storageName('new-chat'))
       }
 
       activeViewKey = view.viewKey

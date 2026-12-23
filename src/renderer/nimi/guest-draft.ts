@@ -7,100 +7,96 @@ export interface NimiGuestDraft {
 
 const EMPTY_DRAFT: NimiGuestDraft = { prompt: '', systemPrompt: '' }
 
-let memoryDraft: NimiGuestDraft = { ...EMPTY_DRAFT }
+type StoredDraft = NimiGuestDraft & { workspace?: string }
+type Recovery = NimiGuestDraft & { reason: 'occupied' | 'storage' }
+
+let memoryDraft: StoredDraft | null = null
+let recovery: Recovery | null = null
 let pendingSystemPromptHandoff: string | null = null
 let guestDraftHandedOff = false
 
-function readSessionStorage(): Storage | null {
+function loadDraft(): StoredDraft {
+  // The latest edit can be newer than sessionStorage when the tab runs out of space.
+  if (memoryDraft) return memoryDraft
   try {
-    return typeof sessionStorage !== 'undefined' ? sessionStorage : null
+    const raw = sessionStorage.getItem(GUEST_DRAFT_STORAGE_KEY)
+    if (!raw) return EMPTY_DRAFT
+    const parsed = JSON.parse(raw) as Partial<StoredDraft> | null
+    if (parsed?.workspace !== undefined && typeof parsed.workspace !== 'string') return EMPTY_DRAFT
+    memoryDraft = {
+      prompt: typeof parsed?.prompt === 'string' ? parsed.prompt : '',
+      systemPrompt: typeof parsed?.systemPrompt === 'string' ? parsed.systemPrompt : '',
+      workspace: parsed?.workspace,
+    }
+    return memoryDraft
   } catch {
-    return null
+    return EMPTY_DRAFT
   }
 }
 
 export function readGuestDraft(): NimiGuestDraft {
-  const storage = readSessionStorage()
-  if (storage) {
-    try {
-      const raw = storage.getItem(GUEST_DRAFT_STORAGE_KEY)
-      if (!raw) return { ...EMPTY_DRAFT }
-      const parsed = JSON.parse(raw) as Partial<NimiGuestDraft> | null
-      const draft: NimiGuestDraft = {
-        prompt: typeof parsed?.prompt === 'string' ? parsed.prompt : '',
-        systemPrompt: typeof parsed?.systemPrompt === 'string' ? parsed.systemPrompt : '',
-      }
-      memoryDraft = draft
-      return { ...draft }
-    } catch {
-      return { ...EMPTY_DRAFT }
+  const { prompt, systemPrompt, workspace } = loadDraft()
+  return workspace === undefined ? { prompt, systemPrompt } : { ...EMPTY_DRAFT }
+}
+
+function storeDraft(draft: StoredDraft): void {
+  memoryDraft = draft
+  try {
+    if (draft.prompt || draft.systemPrompt) {
+      sessionStorage.setItem(GUEST_DRAFT_STORAGE_KEY, JSON.stringify(draft))
+      return
     }
+  } catch {
+    // A stale, unbound draft must not be handed to another account on reload.
   }
-  return { ...memoryDraft }
+  try {
+    sessionStorage.removeItem(GUEST_DRAFT_STORAGE_KEY)
+  } catch {
+    // Storage is unavailable. The in-memory copy still belongs to this document.
+  }
 }
 
 export function saveGuestDraft(draft: NimiGuestDraft): void {
-  const normalized: NimiGuestDraft = {
-    prompt: draft.prompt,
-    systemPrompt: draft.systemPrompt,
-  }
-  memoryDraft = normalized
-  const storage = readSessionStorage()
-  if (!storage) return
-  try {
-    if (!normalized.prompt && !normalized.systemPrompt) {
-      storage.removeItem(GUEST_DRAFT_STORAGE_KEY)
-    } else {
-      storage.setItem(GUEST_DRAFT_STORAGE_KEY, JSON.stringify(normalized))
-    }
-  } catch {
-    // Keep the in-memory copy if sessionStorage is unavailable.
-  }
+  storeDraft({ ...draft })
 }
 
 export function clearGuestDraft(): void {
-  memoryDraft = { ...EMPTY_DRAFT }
+  storeDraft(EMPTY_DRAFT)
+  recovery = null
   pendingSystemPromptHandoff = null
   guestDraftHandedOff = false
-  const storage = readSessionStorage()
+}
+
+export function getGuestDraftRecovery(): Recovery | null {
+  return recovery
+}
+
+export function handoffGuestDraftToWorkspace(newChatKey: string): void {
+  const { prompt, systemPrompt, workspace } = loadDraft()
+  if (!prompt && !systemPrompt) return
+  if (workspace !== undefined && workspace !== newChatKey) return
+
+  // Never apply a guest template to the account's existing unsent message.
   try {
-    storage?.removeItem(GUEST_DRAFT_STORAGE_KEY)
+    if (localStorage.getItem(newChatKey)) {
+      recovery = { prompt, systemPrompt, reason: 'occupied' }
+    } else if (prompt) {
+      localStorage.setItem(newChatKey, prompt)
+    }
   } catch {
-    // Ignore storage cleanup errors.
+    recovery = { prompt, systemPrompt, reason: 'storage' }
   }
-}
-
-export function hasPendingGuestDraft(): boolean {
-  const draft = readGuestDraft()
-  return draft.prompt.length > 0 || draft.systemPrompt.length > 0
-}
-
-/**
- * Transfers any unsent guest prompt and prompt template into the newly opened
- * signed-in workspace without auto-sending.
- */
-export function handoffGuestDraftToWorkspace(writeNewChatDraft: (prompt: string) => void): boolean {
-  const draft = readGuestDraft()
-  if (!draft.prompt && !draft.systemPrompt) {
-    return false
+  if (recovery) {
+    storeDraft({ prompt, systemPrompt, workspace: newChatKey })
+    return
   }
-  if (draft.prompt) {
-    writeNewChatDraft(draft.prompt)
-  }
-  pendingSystemPromptHandoff = draft.systemPrompt || null
+  storeDraft(EMPTY_DRAFT)
+  pendingSystemPromptHandoff = systemPrompt || null
   guestDraftHandedOff = true
-  memoryDraft = { ...EMPTY_DRAFT }
-  const storage = readSessionStorage()
-  try {
-    storage?.removeItem(GUEST_DRAFT_STORAGE_KEY)
-  } catch {
-    // Ignore storage cleanup errors.
-  }
-  return true
 }
 
 export function hasGuestDraftHandoff(): boolean {
-  return guestDraftHandedOff || hasPendingGuestDraft()
+  return guestDraftHandedOff
 }
 
 export function getPendingGuestSystemPrompt(): string | null {

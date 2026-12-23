@@ -1,6 +1,7 @@
 import { storageName } from '@shared/nimi/workspace-storage'
 import { isNimiManaged, nimiChatSettings } from '@shared/nimi/mode'
-import { clearPendingGuestSystemPrompt, getPendingGuestSystemPrompt } from '@/nimi/guest-draft'
+import { clearPendingGuestSystemPrompt, getGuestDraftRecovery, getPendingGuestSystemPrompt } from '@/nimi/guest-draft'
+import { GuestDraftRecovery } from '@/nimi/GuestDraftRecovery'
 import NiceModal from '@ebay/nice-modal-react'
 import { ActionIcon, Avatar, Box, Divider, Flex, ScrollArea, Space, Stack, Text } from '@mantine/core'
 import {
@@ -441,7 +442,9 @@ function Index() {
   }, [session, systemPrompt])
 
   const showNewUserScenarios =
-    (forceShowNewUserScenarioCards || (hasCompletedFirstSuccessfulChat === false && isLoggedIn)) && !session.copilotId
+    (forceShowNewUserScenarioCards || (hasCompletedFirstSuccessfulChat === false && isLoggedIn)) &&
+    !session.copilotId &&
+    !(isNimiManaged && getGuestDraftRecovery())
 
   return (
     <Page title="">
@@ -457,6 +460,7 @@ function Index() {
             </Stack>
           ) : (
             <Stack align="center" justify="center" gap="sm" className="min-h-full">
+              {isNimiManaged && <GuestDraftRecovery language={i18n.language} />}
               <HomepageIcon className="h-8" />
               <Text fw="600" size={isSmallScreen ? 'sm' : 'md'}>
                 {t('What can I help you with today?')}

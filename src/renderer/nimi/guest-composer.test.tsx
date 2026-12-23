@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { MantineProvider } from '@mantine/core'
 import type {
   NimiAppScope,
   NimiAppSessionSnapshot,
@@ -6,7 +7,7 @@ import type {
   NimiRequireRuntimeResult,
   NimiShellBootstrap,
 } from '@nimiplatform/app-shell'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMockNimiScope } from './mock-nimi-storage'
 
@@ -61,6 +62,8 @@ describe('ManagedChat guest-preview composition and session lifecycle', () => {
 
   afterEach(() => {
     cleanup()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     vi.resetModules()
     sessionStorage.clear()
     localStorage.clear()
@@ -163,6 +166,109 @@ describe('ManagedChat guest-preview composition and session lifecycle', () => {
     expect(guestDraft.hasGuestDraftHandoff()).toBe(true)
     expect(guestDraft.readGuestDraft()).toEqual({ prompt: '', systemPrompt: '' })
     expect(alice.jsonFiles.size).toBe(0)
+  })
+
+  it.each(['occupied', 'quota', 'blocked'] as const)('keeps both guest fields separate when new-chat is %s', async (reason) => {
+    const guest = await import('./guest-draft')
+    const { createChatboxWorkspaceGuard } = await import('./web-session')
+    const { namespacedStorageName } = await import('@shared/nimi/workspace-storage')
+    const { scope } = createMockNimiScope('alice')
+    const key = namespacedStorageName('alice', 'new-chat')
+    const draft = { prompt: 'Review my notes', systemPrompt: 'Reply in French' }
+    guest.saveGuestDraft(draft)
+    if (reason === 'occupied') {
+      localStorage.setItem(key, 'Unsent account draft')
+    } else if (reason === 'quota') {
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+        throw new DOMException('Storage full', 'QuotaExceededError')
+      })
+    } else {
+      const getItem = Storage.prototype.getItem
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, name: string) {
+        if (name === key) throw new DOMException('Storage blocked', 'SecurityError')
+        return getItem.call(this, name)
+      })
+    }
+    const guard = createChatboxWorkspaceGuard({ reloadDocument: vi.fn() })
+    const snapshot = makeSnapshot(
+      { status: 'signed-in', user: null, viewKey: 'alice', signal: new AbortController().signal },
+      { status: 'connected', scope },
+      { view: { viewKey: 'alice', scope } }
+    )
+    expect(guard.sync(snapshot)).toBe(true)
+    expect(guard.sync(snapshot)).toBe(true)
+    expect(guest.getPendingGuestSystemPrompt()).toBeNull()
+    expect(guest.hasGuestDraftHandoff()).toBe(false)
+    expect(guest.getGuestDraftRecovery()).toMatchObject(draft)
+
+    const { useMessageInput } = await import('@/hooks/useMessageInput')
+    const composer = renderHook(() => useMessageInput('', { isNewSession: true }))
+    expect(composer.result.current.messageInput).toBe(reason === 'occupied' ? 'Unsent account draft' : '')
+    composer.unmount()
+    vi.restoreAllMocks()
+    expect(localStorage.getItem(key)).toBe(reason === 'occupied' ? 'Unsent account draft' : null)
+
+    // A reload in the same workspace can recover both fields after storage becomes available.
+    if (reason !== 'occupied') {
+      vi.resetModules()
+      const retry = (await import('./web-session')).createChatboxWorkspaceGuard()
+      expect(retry.sync(snapshot)).toBe(true)
+      expect(localStorage.getItem(key)).toBe(draft.prompt)
+      const restored = await import('./guest-draft')
+      expect(restored.getPendingGuestSystemPrompt()).toBe(draft.systemPrompt)
+      expect(restored.getGuestDraftRecovery()).toBeNull()
+      return
+    }
+
+    // A different account can be the first one to open the next document.
+    vi.resetModules()
+    const nextGuest = await import('./guest-draft')
+    const nextGuard = (await import('./web-session')).createChatboxWorkspaceGuard()
+    expect(nextGuest.readGuestDraft()).toEqual({ prompt: '', systemPrompt: '' })
+    const bob = createMockNimiScope('bob')
+    expect(
+      nextGuard.sync(
+        makeSnapshot(
+          { status: 'signed-in', user: null, viewKey: 'bob', signal: new AbortController().signal },
+          { status: 'connected', scope: bob.scope },
+          { view: { viewKey: 'bob', scope: bob.scope } }
+        )
+      )
+    ).toBe(true)
+    expect(nextGuest.getGuestDraftRecovery()).toBeNull()
+    expect(nextGuest.getPendingGuestSystemPrompt()).toBeNull()
+    expect(localStorage.getItem(namespacedStorageName('bob', 'new-chat'))).toBeNull()
+  })
+
+  it('offers the latest guest draft for copying and discards only that draft when tab storage is full', async () => {
+    const guest = await import('./guest-draft')
+    const { GuestDraftRecovery } = await import('./GuestDraftRecovery')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }))
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+    const key = 'chatbox:nimi:alice:new-chat'
+    localStorage.setItem(key, 'Account draft')
+    guest.saveGuestDraft({ prompt: 'older version', systemPrompt: '' })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Tab storage full', 'QuotaExceededError')
+    })
+    guest.saveGuestDraft({ prompt: 'Final guest text', systemPrompt: 'Keep the title' })
+    guest.handoffGuestDraftToWorkspace(key)
+    render(
+      <MantineProvider env="test">
+        <GuestDraftRecovery language="en" />
+      </MantineProvider>
+    )
+    expect((screen.getByLabelText('Guest message') as HTMLTextAreaElement).value).toBe('Final guest text')
+    expect((screen.getByLabelText('Prompt template') as HTMLTextAreaElement).value).toBe('Keep the title')
+    fireEvent.click(screen.getByRole('button', { name: 'Copy Guest message' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('Final guest text'))
+    fireEvent.click(screen.getByRole('button', { name: 'Discard guest draft' }))
+    expect(screen.queryByLabelText('Guest message')).toBeNull()
+    expect(guest.getGuestDraftRecovery()).toBeNull()
+    expect(localStorage.getItem(key)).toBe('Account draft')
+    vi.resetModules()
+    expect((await import('./guest-draft')).readGuestDraft()).toEqual({ prompt: '', systemPrompt: '' })
   })
 
   it('keeps the signed-in workspace mounted on transient disconnect (retained: true) and isolates private state on sign-out and revocation (retained: false)', async () => {

@@ -1,7 +1,7 @@
 {
   "name": "xyz.chatboxapp.ce",
   "productName": "xyz.chatboxapp.ce",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "engines": {
     "node": ">=24.24.0 <25.0.0",
     "pnpm": ">=10.17.0"

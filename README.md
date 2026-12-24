@@ -1,3 +1,9 @@
+> **Independent Nimi adaptation** of [chatboxai/chatbox](https://github.com/chatboxai/chatbox)
+>
+> Nimi maintains this unofficial fork. No upstream endorsement is implied. [Report issues with this version to Nimi](https://github.com/nimiplatform/nimi/issues).
+>
+> Upstream maintainers are welcome to take over the integration. We honor requests to remove it even when the license allows continued use. [Adaptation policy](https://github.com/nimiplatform/nimi/blob/main/OPEN_SOURCE_ADAPTATIONS.md) · [ecosystem@nimi.ai](mailto:ecosystem@nimi.ai)
+
 <p align="right">
   <a href="README.md">English</a> |
   <a href="./doc/README-CN.md">简体中文</a>
@@ -225,6 +231,9 @@ For more information: [chatboxai.app](https://chatboxai.app/)
 We welcome contributions from the community! Here's how you can help make Chatbox better:
 
 ### 🐛 Reporting Issues
+
+For the Nimi edition, [report issues to Nimi](https://github.com/nimiplatform/nimi/issues). The following channels are for the original project.
+
 - Use [GitHub Issues](https://github.com/chatboxai/chatbox/issues) to report bugs or request features
 - Before creating a new issue, please search existing issues to avoid duplicates
 - Provide detailed information including steps to reproduce, expected behavior, and screenshots if applicable
